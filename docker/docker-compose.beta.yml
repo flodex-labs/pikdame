@@ -81,7 +81,7 @@ services:
         hard: 4096
 
   postgres-beta:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: pikdame-beta-postgres
     restart: unless-stopped
     environment:
