@@ -1,6 +1,6 @@
 {
   "name": "pik-dame",
-  "version": "2.147.3",
+  "version": "2.148.0",
   "description": "Multiplayer Rommé-Variante 'Pik Dame' – Node.js Server + WebSocket",
   "main": "server.js",
   "scripts": {
