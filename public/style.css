@@ -6555,9 +6555,9 @@ label.prefRow, button.prefRow, .prefRow label { cursor: pointer; }
    min(vw, vh) decides); faces in em so the index grows along. ------------- */
 @media (min-width: 1100px) and (min-height: 541px) {
   :root { --card-w: clamp(76px, min(6.4vw, 10.2vh), 116px); --card-scale: 1; }
-  /* The hand grows faster with the height (a ~150 px band stayed empty above it at 1440x900);
-     near 660 px it stays ~80 px, the melds need that room. 15vh caps the larger type sizes. */
-  :root { --hand-w: clamp(76px, min(8vw, 14.6vh - 16px), 140px); --hand-cw: min(calc(var(--hand-w) * var(--card-scale)), 15vh); }
+  /* The hand one step above the melds' size: ~100 px at 1440x900, 76 px at laptop heights, 118 px at
+     most (+25 % read as giant; an empty band above the hand is the calmer price). */
+  :root { --hand-w: clamp(76px, min(7vw, 11.1vh), 118px); --hand-cw: calc(var(--hand-w) * var(--card-scale)); }
   html[data-uiscale="large"] { --card-scale: 1.18; }
   html[data-uiscale="xlarge"] { --card-scale: 1.29; }
   /* html[data-uiscale] matches the specificity of the fixed uiscale rules. */

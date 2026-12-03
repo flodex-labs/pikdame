@@ -6,5 +6,5 @@
   deiner Hand, über der Zeile mit Kartenzahl und Punkten, statt mitten im Bild. Auslagen, Stapel,
   Aktionsknöpfe und Handkarten bleiben frei. Auf dem Startbildschirm und in der Lobby erscheint der
   Hinweis oben über dem Logo statt über Knöpfen und Plätzen.
-- Am Computer (Fenster ab 1100 px Breite) sind die Handkarten größer und nutzen den Platz über der
-  Hand, der bisher leer blieb. Auch 15 bis 16 Karten passen weiter in eine Reihe.
+- Am Computer sind die Handkarten auf großen Bildschirmen etwas größer (bei 1440 × 900 etwa 9 %),
+  auf Laptops bleiben sie so groß wie bisher. Auch 15 bis 16 Karten passen weiter in eine Reihe.
