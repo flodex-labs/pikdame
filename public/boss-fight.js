@@ -502,7 +502,7 @@
     }
     /** Before the first card: vortex, alert, the boss, life against life. A tap skips it. */
     function playIntro(view, info) {
-      if (introNode || !known(view) || !ctx.fx()) return false;
+      if (introNode || !known(view) || !ctx.fx()) { note(`boss intro refused open=${!!introNode} known=${known(view)} fx=${ctx.fx()}`); return false; }
       const still = !ctx.motion();
       const o = document.createElement('div');
       o.className = `bossIntro${still ? ' still' : ''}`;

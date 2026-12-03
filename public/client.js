@@ -11601,9 +11601,17 @@
   }
   let towerStartRetry = 0;
   /** Once per try (a new try is a new session): shown at its start, never after a resume mid-floor. */
+  let towerStartNoted = '';
   function updateTowerStart(f) {
     const st = lastState;
     const code = sessionCode || '';
+    if (f && f.boss) {
+      // Diagnostics (debug report): why a boss floor's entrance did or did not start, once per change.
+      const why = `boss start code=${!!code} handled=${towerIntroHandled === code} stored=${storageGet(TOWER_INTRO_KEY) === code} ` +
+        `fresh=${towerAtStart(st)} phase=${st.phase}/${st.turnPhase} ti=${st.turnIndexInRound} me=${st.currentPlayerId === playerId} ` +
+        `splash=${!!document.getElementById('studioSplash')} fx=${bossFxOn}`;
+      if (why !== towerStartNoted) { towerStartNoted = why; debugNote('event', why); }
+    }
     if (f && code && towerIntroHandled !== code && storageGet(TOWER_INTRO_KEY) !== code) {
       const fresh = towerAtStart(st);
       // Under the studio intro the entrance (or start card) would run out unseen ("Nochmal" reloads the page).
@@ -11614,7 +11622,7 @@
       if (fresh || st.phase !== 'cutting') {
         towerIntroHandled = code;
         storageSet(TOWER_INTRO_KEY, code);
-        if (fresh && f.boss) bossTable.playIntro(f.boss, { stage: f.stage });
+        if (fresh && f.boss) debugNote('event', `boss playIntro -> ${bossTable.playIntro(f.boss, { stage: f.stage })}`);
         else if (fresh) openTowerStart(f);
       }
     }
