@@ -1930,9 +1930,8 @@
         return;
       }
       showHint(trs(msg.error), true);
-      // Wichtige Fehler (z.B. Ablagestapel nicht aufnehmbar) deutlich und
-      // laenger in der Bildmitte zeigen - die Hint-Zeile allein wird auf
-      // kleinen Displays leicht uebersehen.
+      // Refusals (e.g. a discard top that can't be taken) also as a longer toast:
+      // the hint line alone is easy to miss on small screens.
       showToast(trs(msg.error), { duration: 5000, priority: true });
       return;
     }
@@ -3188,9 +3187,12 @@
       const nameSpan = teamNameHere ? `<span class="mptName">${escapeHtml(teamNameHere)}</span>` : '';
       const teamMark = ownTeamBlock || (rivalBlock && teamNameHere)
         ? `<span class="meldTeamTag${ownTeamBlock ? '' : ' rival'}"><span>Team</span>${nameSpan}</span>` : '';
+      // The chip's own face (same glyph, same colour): the column order differs from the chips'.
+      // A bot's face is that face, so it replaces the trailing bot mark.
+      const face = `<span class="meldFace" aria-hidden="true">${avatarFor(owner.name, owner.isBot)}</span>`;
       header.innerHTML = isMine
         ? `${L('Deine Auslagen', 'Your melds')}${teamMark}`
-        : L(`<span class="ownerWord">Auslagen von </span>${escapeHtml(owner.name)}${botMark(owner)}${teamMark}`, `${escapeHtml(owner.name)}<span class="ownerWord">'s melds</span>${botMark(owner)}${teamMark}`);
+        : L(`${face}<span class="ownerWord">Auslagen von </span>${escapeHtml(owner.name)}${teamMark}`, `${face}${escapeHtml(owner.name)}<span class="ownerWord">'s melds</span>${teamMark}`);
       header.addEventListener('click', () => {
         meldFilterPlayerId = meldFilterPlayerId === owner.id ? null : owner.id;
         render();
@@ -8680,6 +8682,7 @@
   let toastTimer = null;
   let toastAfterIntro = null; // held back while a boss entrance plays
   let toastLockUntil = 0; // priority toasts lock the container
+  let toastSeamWatch = null; // follows the melds' edge while the toast shows (action bar, rotation)
   // A priority toast (round quote, ⚠️ warning, error) keeps its full time: normal ones arriving
   // meanwhile are dropped, not shown over it. opts.icon: sprite id of a state mark (lock, check).
   function showToast(text, opts = {}) {
@@ -8696,17 +8699,64 @@
     container.classList.toggle('recap', !!opts.html);
     if (opts.html) container.innerHTML = opts.html;
     else setIconText(container, text, opts.icon);
+    try { placeToast(container); } catch (e) { /* stays in the middle */ }
     container.classList.add('visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => container.classList.remove('visible'), duration);
+    toastTimer = setTimeout(endToast, duration);
+    // The state that brought it may switch screens in this very task (round 1's line): placed again once drawn.
+    try { requestAnimationFrame(replaceToast); } catch (e) { /* no frames: stays where it is */ }
     // One message that matters at a time (try: a start-up toast comes before the cards exist).
     if (opts.priority) { try { yieldUnlock(); } catch (e) { /* no card yet */ } }
+  }
+
+  // The middle covered melds (table) or the code's buttons and seats (lobby): at the table on the melds'
+  // bottom edge, in the lobby over the logo. Sheet, coach, badge card or update banner: the middle.
+  function placeToast(container) {
+    const table = !el('table').classList.contains('hidden');
+    const free = !document.querySelector('.overlay:not(.hidden)') && !document.body.classList.contains('coachOpen');
+    if (toastSeamWatch) toastSeamWatch.disconnect();
+    const seam = table && free && seatToast(container);
+    container.classList.toggle('atSeam', seam);
+    const topFree = el('updateBanner').classList.contains('hidden') && !el('unlockLayer').querySelector('.unlockCard');
+    container.classList.toggle('atTop', !table && free && topFree && !el('lobby').classList.contains('hidden'));
+    if (!seam || typeof ResizeObserver !== 'function') return;
+    toastSeamWatch = toastSeamWatch || new ResizeObserver(() => seatToast(container));
+    toastSeamWatch.observe(el('melds'));
+  }
+  const toastMode = (c) => (c.classList.contains('atSeam') ? 'seam' : c.classList.contains('atTop') ? 'top' : '');
+  /** A new place after the render starts the toast's fade there, without a glide across the screen. */
+  function replaceToast() {
+    try {
+      const container = el('toastContainer');
+      if (!container.classList.contains('visible')) return;
+      const was = toastMode(container);
+      placeToast(container);
+      if (toastMode(container) === was) return;
+      container.style.transition = 'none';
+      container.classList.remove('visible');
+      void container.offsetWidth; // the hidden state, at the new place
+      container.style.transition = '';
+      container.classList.add('visible');
+    } catch (e) { /* cosmetic */ }
+  }
+  /** false: no meld area laid out (the toast stays in the middle). */
+  function seatToast(container) {
+    const r = el('melds').getBoundingClientRect();
+    if (r.width < 160 || r.height <= 0) return false;
+    container.style.setProperty('--toast-x', `${Math.round(r.left + r.width / 2)}px`);
+    container.style.setProperty('--toast-y', `${Math.round(r.bottom - 6)}px`);
+    container.style.setProperty('--toast-w', `${Math.round(r.width - 32)}px`);
+    return true;
+  }
+  function endToast() {
+    if (toastSeamWatch) toastSeamWatch.disconnect();
+    el('toastContainer').classList.remove('visible');
   }
 
   function hideToast() {
     clearTimeout(toastTimer);
     toastLockUntil = 0;
-    el('toastContainer').classList.remove('visible');
+    endToast();
   }
 
   // --- Unlock cards: a new badge slides in at the top edge, Steam-like -------
@@ -9889,7 +9939,7 @@
 
   /**
    * Persistent "you are running an old bundle" notice. Deliberately NOT a
-   * toast: the toast lasts 4s, sits in the middle of the screen and is now
+   * toast: the toast lasts 4s, floats over the table or the logo and is
    * dismissed as soon as any overlay opens - all wrong for something the
    * player has to act on.
    */

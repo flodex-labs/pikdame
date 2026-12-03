@@ -1524,6 +1524,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   color: var(--text-muted);
 }
 .meldOwnerGroup.own .meldOwnerHeader { color: var(--accent); }
+/* The owner's chip face leads the header; negative block margins keep the line's height. */
+.meldFace > .opAvatar { width: 18px; height: 18px; margin: -3px 6px -3px 0; font-size: 10px; vertical-align: middle; }
 /* Kombinationen nebeneinander; Umbruch erst bei Platzmangel */
 .meldRow {
   display: flex; flex-wrap: wrap;
@@ -2317,11 +2319,28 @@ a.btn-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset
 #toastContainer .recapLine { display: block; font-size: var(--fs-label); font-weight: 500; line-height: 1.35; }
 #toastContainer .recapLine + .recapLine { margin-top: 3px; }
 #toastContainer .recapMore { color: var(--text-muted); }
+/* Table (client.js placeToast): standing on the melds' bottom edge, centred on them (in the middle it
+   covered melds). max-content: `left` alone shrank it to half a phone; wider means fewer lines. */
+#toastContainer.atSeam {
+  top: var(--toast-y); left: var(--toast-x);
+  width: max-content; max-width: min(520px, var(--toast-w));
+  transform: translate(-50%, calc(-100% + 10px));
+}
+#toastContainer.atSeam.visible { transform: translate(-50%, -100%); }
+/* Start screen and game lobby: at the top over the logo, where no control sits (the middle
+   covered the code's buttons and the seats). */
+#toastContainer.atTop {
+  top: calc(8px + var(--safe-top));
+  width: max-content; max-width: min(520px, 90vw);
+  transform: translate(-50%, -10px);
+}
+#toastContainer.atTop.visible { transform: translate(-50%, 0); }
 /* .raidWarning (top:42%) and the toast (top:50%) both live in the middle of
    the screen and overprinted each other - the log line "... legt eine neue
    Satz-Auslage aus." ran straight through "Du sicherst dir 100 Punkte".
    Margin, not transform: the toast animates its own transform. */
 body.raidActive #toastContainer { margin-top: 132px; }
+body.raidActive #toastContainer.atSeam { margin-top: 0; } /* already below the panel */
 
 /* Connection-lost pill (see updateNetBanner in client.js). Sits just below
    the header row - at the very top it wrapped onto three lines in portrait
@@ -2927,9 +2946,11 @@ body.raidActive #toastContainer { margin-top: 132px; }
   .meldOwnerGroup.own { flex-grow: 1.2; }
   .meldOwnerHeader .ownerWord { display: none; } /* the name alone says whose */
   .meldOwnerGroup .meldOwnerHeader {
-    position: absolute; top: 3px; left: 8px; right: 8px;
+    position: absolute; top: 2px; left: 8px; right: 8px; padding-block: 1.5px;
     font-size: var(--fs-micro); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  /* The face reaches into the header's padding, not past it: overflow clips there. */
+  .meldFace > .opAvatar { width: 13px; height: 13px; margin: -1.5px 4px -1.5px 0; font-size: 8px; }
   .meldRow { gap: 2px 6px; margin: 0 -3px -3px; }
   .meldGroup { padding: 3px; gap: 0; } /* two melds per row in a quarter column */
   #melds .card-compact { width: 34px; height: 48px; min-width: 34px; margin-left: -20px; }
@@ -6532,16 +6553,19 @@ label.prefRow, button.prefRow, .prefRow label { cursor: pointer; }
    min(vw, vh) decides); faces in em so the index grows along. ------------- */
 @media (min-width: 1100px) and (min-height: 541px) {
   :root { --card-w: clamp(76px, min(6.4vw, 10.2vh), 116px); --card-scale: 1; }
+  /* The hand grows faster with the height (a ~150 px band stayed empty above it at 1440x900);
+     near 660 px it stays ~80 px, the melds need that room. 15vh caps the larger type sizes. */
+  :root { --hand-w: clamp(76px, min(8vw, 14.6vh - 16px), 140px); --hand-cw: min(calc(var(--hand-w) * var(--card-scale)), 15vh); }
   html[data-uiscale="large"] { --card-scale: 1.18; }
   html[data-uiscale="xlarge"] { --card-scale: 1.29; }
   /* html[data-uiscale] matches the specificity of the fixed uiscale rules. */
   #hand .card, html[data-uiscale] #hand .card {
-    --cw: calc(var(--card-w) * var(--card-scale));
+    --cw: var(--hand-cw);
     width: var(--cw); min-width: var(--cw); height: calc(var(--cw) * 1.46);
     font-size: calc(var(--cw) * 0.228);
   }
   /* + capped fan dip (6) + selection lift (14), as everywhere else. */
-  #hand, html[data-uiscale] #hand { min-height: calc(var(--card-w) * var(--card-scale) * 1.46 + 20px); }
+  #hand, html[data-uiscale] #hand { min-height: calc(var(--hand-cw) * 1.46 + 20px); }
   #melds .card-compact, html[data-uiscale] #melds .card-compact {
     --cw: calc(var(--card-w) * var(--card-scale) * 0.7);
     width: var(--cw); min-width: var(--cw); height: calc(var(--cw) * 1.43);
