@@ -2515,8 +2515,11 @@
 
       if (lastState.phase !== 'gameOver') endChartReveal(); // the next match's chart draws itself again
       const inLobby = lastState.phase === 'lobby';
+      const switched = el('table').classList.contains('hidden') !== inLobby;
       el('lobby').classList.toggle('hidden', !inLobby);
       el('table').classList.toggle('hidden', inLobby);
+      // A toast from the other screen moves along (lobby: the top, table: the hand bar), once drawn.
+      if (switched) { try { requestAnimationFrame(replaceToast); } catch (e) { /* no frames */ } }
       syncSeasonSnow();
       syncTableLight();
       try { syncTableMark(); } catch (e) { /* the felt's mark is decoration, never critical */ }
@@ -8682,7 +8685,7 @@
   let toastTimer = null;
   let toastAfterIntro = null; // held back while a boss entrance plays
   let toastLockUntil = 0; // priority toasts lock the container
-  let toastSeamWatch = null; // follows the melds' edge while the toast shows (action bar, rotation)
+  let toastWatch = null; // re-seats the toast while it shows (action bar, rotation)
   // A priority toast (round quote, ⚠️ warning, error) keeps its full time: normal ones arriving
   // meanwhile are dropped, not shown over it. opts.icon: sprite id of a state mark (lock, check).
   function showToast(text, opts = {}) {
@@ -8709,21 +8712,24 @@
     if (opts.priority) { try { yieldUnlock(); } catch (e) { /* no card yet */ } }
   }
 
-  // The middle covered melds (table) or the code's buttons and seats (lobby): at the table on the melds'
-  // bottom edge, in the lobby over the logo. Sheet, coach, badge card or update banner: the middle.
+  // The middle covered melds (table) or the code's buttons and seats (lobby): at the table over the
+  // hand bar's info line, in the lobby over the logo. Sheet, coach, badge card or update banner: the middle.
   function placeToast(container) {
     const table = !el('table').classList.contains('hidden');
     const free = !document.querySelector('.overlay:not(.hidden)') && !document.body.classList.contains('coachOpen');
-    if (toastSeamWatch) toastSeamWatch.disconnect();
-    const seam = table && free && seatToast(container);
-    container.classList.toggle('atSeam', seam);
+    if (toastWatch) toastWatch.disconnect();
+    container.classList.remove('atTop');
+    container.classList.add('atHand'); // measured in its hand-bar look
+    const atHand = table && free && seatToast(container);
+    container.classList.toggle('atHand', atHand);
     const topFree = el('updateBanner').classList.contains('hidden') && !el('unlockLayer').querySelector('.unlockCard');
     container.classList.toggle('atTop', !table && free && topFree && !el('lobby').classList.contains('hidden'));
-    if (!seam || typeof ResizeObserver !== 'function') return;
-    toastSeamWatch = toastSeamWatch || new ResizeObserver(() => seatToast(container));
-    toastSeamWatch.observe(el('melds'));
+    if (!atHand || typeof ResizeObserver !== 'function') return;
+    toastWatch = toastWatch || new ResizeObserver(() => { try { seatToast(container); } catch (e) { /* cosmetic */ } });
+    toastWatch.observe(el('actionBar'));
+    toastWatch.observe(el('handWrapper'));
   }
-  const toastMode = (c) => (c.classList.contains('atSeam') ? 'seam' : c.classList.contains('atTop') ? 'top' : '');
+  const toastMode = (c) => (c.classList.contains('atHand') ? 'hand' : c.classList.contains('atTop') ? 'top' : '');
   /** A new place after the render starts the toast's fade there, without a glide across the screen. */
   function replaceToast() {
     try {
@@ -8739,17 +8745,39 @@
       container.classList.add('visible');
     } catch (e) { /* cosmetic */ }
   }
-  /** false: no meld area laid out (the toast stays in the middle). */
+  /** The lowest content above the hand bar: the action bar's buttons or hint, else the hand's top edge. */
+  function toastCeiling() {
+    const bar = el('actionBar');
+    const hand = el('handWrapper').getBoundingClientRect().top;
+    if (bar.classList.contains('collapsed')) return hand;
+    const shown = [...bar.querySelectorAll('button, .hint')]
+      .filter((n) => !n.closest('.hidden') && (n.tagName === 'BUTTON' || n.textContent.trim()))
+      .map((n) => n.getBoundingClientRect().bottom);
+    return shown.length ? Math.max(...shown) : Math.min(hand, bar.getBoundingClientRect().top);
+  }
+  /** Over the info line between the fold and the sort button, growing upward to the ceiling; taller than
+   *  that it takes the whole row, buttons included. Never below the row: the cards stay free. */
   function seatToast(container) {
-    const r = el('melds').getBoundingClientRect();
-    if (r.width < 160 || r.height <= 0) return false;
-    container.style.setProperty('--toast-x', `${Math.round(r.left + r.width / 2)}px`);
-    container.style.setProperty('--toast-y', `${Math.round(r.bottom - 6)}px`);
-    container.style.setProperty('--toast-w', `${Math.round(r.width - 32)}px`);
+    const bar = document.querySelector('.handToolbar');
+    const row = bar && bar.getBoundingClientRect();
+    if (!row || row.width < 160 || row.height <= 0) return false; // no hand bar: the middle
+    const lead = bar.querySelector('.handLead').getBoundingClientRect();
+    const sort = el('sortToggleBtn').getBoundingClientRect();
+    const mid = row.left + row.width / 2;
+    const half = Math.min(lead.width ? mid - lead.right - 8 : row.width / 2, sort.width ? sort.left - 8 - mid : row.width / 2);
+    const fit = (w) => {
+      container.style.setProperty('--toast-x', `${Math.round(mid)}px`);
+      container.style.setProperty('--toast-w', `${Math.round(w)}px`);
+      return container.offsetHeight;
+    };
+    let h = fit(2 * half);
+    if (h > row.bottom - Math.min(toastCeiling(), row.top)) h = fit(row.width);
+    // Centred on the row while no taller than it, else standing on its bottom edge.
+    container.style.setProperty('--toast-y', `${Math.round(row.bottom - Math.max(0, (row.height - h) / 2))}px`);
     return true;
   }
   function endToast() {
-    if (toastSeamWatch) toastSeamWatch.disconnect();
+    if (toastWatch) toastWatch.disconnect();
     el('toastContainer').classList.remove('visible');
   }
 

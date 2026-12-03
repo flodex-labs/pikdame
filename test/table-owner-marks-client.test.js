@@ -85,30 +85,57 @@ test('meld blocks: each opponent\'s header leads with the chip\'s own face, in t
   assert.deepEqual(errors, []);
 });
 
-test('toasts: on the melds\' bottom edge at the table, at the top in the lobby, in the middle under a sheet or the update banner', async (t) => {
+test('toasts: over the hand bar at the table, at the top in the lobby, in the middle under a sheet or the update banner', async (t) => {
   const { doc, feed, msg, frames, errors } = await setup(t);
   const toast = doc.getElementById('toastContainer');
-  const at = () => ['atSeam', 'atTop'].filter((c) => toast.classList.contains(c)).join() || 'middle';
+  const at = () => ['atHand', 'atTop'].filter((c) => toast.classList.contains(c)).join() || 'middle';
   const refuse = (text) => msg({ type: 'error', error: text }); // a priority toast: each one shows
+  const rect = (r) => () => ({ ...r, right: r.left + r.width, bottom: r.top + r.height, x: r.left, y: r.top });
+  const v = (name) => toast.style.getPropertyValue(name);
 
   // Lobby: over the logo. The next state switches to the table in the same task; the toast's frame
-  // places it again, on the felt (round 1's line came before the render that showed the table).
+  // places it again, in the hand bar (round 1's line came before the render that showed the table).
   feed({ ...TABLE, phase: 'lobby', tableMelds: [] });
   refuse('Noch nicht.');
   assert.equal(at(), 'atTop');
   feed(TABLE);
-  doc.getElementById('melds').getBoundingClientRect = () => ({ left: 20, top: 146, width: 380, height: 453, right: 400, bottom: 599 });
+  // iPhone portrait: the bar's row straddles the tray's top edge, fold button left, sort button right.
+  doc.querySelector('.handToolbar').getBoundingClientRect = rect({ left: 10, top: 704, width: 373, height: 30 });
+  doc.querySelector('.handLead').getBoundingClientRect = rect({ left: 10, top: 704, width: 44, height: 30 });
+  doc.getElementById('sortToggleBtn').getBoundingClientRect = rect({ left: 305, top: 706, width: 78, height: 26 });
+  doc.getElementById('handWrapper').getBoundingClientRect = rect({ left: 0, top: 707, width: 393, height: 145 });
+  const bar = doc.getElementById('actionBar');
+  let lines = { 201: 22 }; // the toast's height by its width (jsdom lays nothing out)
+  Object.defineProperty(toast, 'offsetHeight', { configurable: true, get: () => lines[parseInt(v('--toast-w'), 10)] || 22 });
   const own = frames.filter((f) => f.name === 'replaceToast');
   assert.ok(own.length > 0, 'the toast asked for a frame');
+  bar.classList.add('collapsed');
   own.forEach((f) => f());
-  assert.equal(at(), 'atSeam');
+  assert.equal(at(), 'atHand');
   assert.ok(toast.classList.contains('visible'), 'still showing, at its new place');
 
-  refuse('Diese Karte kannst du nicht anlegen.');
-  assert.equal(at(), 'atSeam');
-  assert.equal(toast.style.getPropertyValue('--toast-x'), '210px', 'centred on the melds, not the screen');
-  assert.equal(toast.style.getPropertyValue('--toast-y'), '593px', 'its bottom edge just inside the melds');
-  assert.equal(toast.style.getPropertyValue('--toast-w'), '348px', 'never wider than the melds');
+  // One line between the buttons: centred on the row (the hand's axis), as wide as the nearer button allows.
+  bar.classList.add('collapsed');
+  refuse('Ablage leer.');
+  assert.equal(at(), 'atHand');
+  assert.deepEqual([v('--toast-x'), v('--toast-w'), v('--toast-y')], ['197px', '201px', '730px'], 'centred on the 30 px row');
+  // Two lines there are taller than the row and nothing above it is free: the whole row, one line.
+  lines = { 201: 37, 373: 22 };
+  bar.classList.add('collapsed');
+  refuse('Klaus legt eine neue Satz-Auslage aus.');
+  assert.deepEqual([v('--toast-w'), v('--toast-y')], ['373px', '730px'], 'over the buttons too, still in the row');
+  // The action bar's buttons above leave 39 px: two lines fit between the buttons, standing on the row.
+  bar.classList.remove('collapsed');
+  doc.getElementById('actionSlots').classList.remove('hidden');
+  doc.getElementById('discardBtn').classList.remove('hidden');
+  doc.getElementById('discardBtn').getBoundingClientRect = rect({ left: 40, top: 651, width: 110, height: 44 });
+  refuse('Die oberste Ablagekarte kannst du nur nehmen, wenn du sie sofort auslegen kannst.');
+  assert.deepEqual([v('--toast-w'), v('--toast-y')], ['201px', '734px'], 'grows upward from the row, never below it');
+  // Too tall for the band even across the row: shortened never, it grows upward from the row.
+  lines = { 201: 70, 373: 53 };
+  refuse('Tipp: 3+ Karten auswählen zum Auslegen, 1 Karte + „Abwerfen“, oder Karte wählen und auf eine grün markierte Auslage tippen.');
+  assert.deepEqual([v('--toast-w'), v('--toast-y')], ['373px', '734px']);
+  assert.match(toast.textContent, /grün markierte Auslage tippen\.$/, 'the text stays whole');
 
   // A sheet over the table: the middle, as before (the sheet's content is what matters then).
   const sheet = doc.querySelector('.overlay');
@@ -127,10 +154,12 @@ test('toasts: on the melds\' bottom edge at the table, at the top in the lobby, 
 
 test('css: the placed toast reads the vars the client writes; the raid offset is for the middle only', () => {
   const rule = (sel) => (css.match(new RegExp(`${sel.replace(/[.#]/g, '\\$&')}\\s*\\{([^}]*)\\}`)) || [])[1] || '';
-  const seam = rule('#toastContainer.atSeam');
-  for (const v of ['--toast-x', '--toast-y', '--toast-w']) assert.match(seam, new RegExp(`var\\(${v}\\)`), `atSeam uses ${v}`);
+  const hand = rule('#toastContainer.atHand');
+  for (const v of ['--toast-x', '--toast-y', '--toast-w']) assert.match(hand, new RegExp(`var\\(${v}\\)`), `atHand uses ${v}`);
   // left:50%/left:<x> alone caps a shrink-to-fit box at the room right of it (half a phone).
-  assert.match(seam, /width:\s*max-content/);
+  assert.match(hand, /width:\s*max-content/);
   assert.match(rule('#toastContainer.atTop'), /width:\s*max-content/);
-  assert.match(css, /body\.raidActive #toastContainer\.atSeam\s*\{\s*margin-top:\s*0;/, 'the seam lies below the raid panel already');
+  // --toast-y is its bottom edge, in both states: sliding in, it brushed the cards below.
+  assert.match(css, /#toastContainer\.atHand, #toastContainer\.atHand\.visible\s*\{\s*transform:\s*translate\(-50%, -100%\);/);
+  assert.match(css, /body\.raidActive #toastContainer\.atHand\s*\{\s*margin-top:\s*0;/, 'the hand bar lies below the raid panel already');
 });

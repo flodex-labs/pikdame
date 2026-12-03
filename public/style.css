@@ -2319,14 +2319,16 @@ a.btn-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset
 #toastContainer .recapLine { display: block; font-size: var(--fs-label); font-weight: 500; line-height: 1.35; }
 #toastContainer .recapLine + .recapLine { margin-top: 3px; }
 #toastContainer .recapMore { color: var(--text-muted); }
-/* Table (client.js placeToast): standing on the melds' bottom edge, centred on them (in the middle it
-   covered melds). max-content: `left` alone shrank it to half a phone; wider means fewer lines. */
-#toastContainer.atSeam {
+/* Table (client.js seatToast): over the hand bar's info line, growing upward to the action bar's
+   content at most. Compact type: two lines fit that band (~39 px). max-content: `left` alone halves it. */
+#toastContainer.atHand {
   top: var(--toast-y); left: var(--toast-x);
-  width: max-content; max-width: min(520px, var(--toast-w));
-  transform: translate(-50%, calc(-100% + 10px));
+  width: max-content; max-width: min(760px, var(--toast-w));
+  padding: 2px 12px; font-size: var(--fs-label); line-height: 1.15;
 }
-#toastContainer.atSeam.visible { transform: translate(-50%, -100%); }
+/* It fades in place: sliding in, it brushed the cards below. */
+#toastContainer.atHand, #toastContainer.atHand.visible { transform: translate(-50%, -100%); }
+#toastContainer.atHand.recap { padding: 8px 14px; } /* a list, not a line */
 /* Start screen and game lobby: at the top over the logo, where no control sits (the middle
    covered the code's buttons and the seats). */
 #toastContainer.atTop {
@@ -2340,7 +2342,7 @@ a.btn-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset
    Satz-Auslage aus." ran straight through "Du sicherst dir 100 Punkte".
    Margin, not transform: the toast animates its own transform. */
 body.raidActive #toastContainer { margin-top: 132px; }
-body.raidActive #toastContainer.atSeam { margin-top: 0; } /* already below the panel */
+body.raidActive #toastContainer.atHand { margin-top: 0; } /* the hand bar lies below the panel */
 
 /* Connection-lost pill (see updateNetBanner in client.js). Sits just below
    the header row - at the very top it wrapped onto three lines in portrait
