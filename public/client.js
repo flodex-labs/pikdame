@@ -1499,13 +1499,14 @@
     if (target === playerId) return L('Ich', 'Me');
     return betSeatName(target);
   }
-  /** Round sheet: whom this seat bet on (state.lastRoundBets, public from the round end on), or ''. */
+  /** Result sheets: whom this seat bet on last round (state.lastRoundBets, public from the round end on), or ''. */
   function resultBetLine(p) {
     const bet = (lastState.lastRoundBets || []).find((b) => b.playerId === p.id);
     if (!bet) return '';
     const text = bet.target === 'nobody' ? L('tippte auf niemanden', 'bet on nobody')
       : bet.target === p.id ? L('tippte auf sich selbst', 'bet on themselves')
-        : L(`tippte auf ${betSeatName(bet.target)}`, `bet on ${betSeatName(bet.target)}`);
+        : bet.target === playerId ? L('tippte auf dich', 'bet on you') // "You bet on me?"
+          : L(`tippte auf ${betSeatName(bet.target)}`, `bet on ${betSeatName(bet.target)}`);
     // Check or cross carries hit and miss, the colour only repeats it; the hidden word says it to a screen reader.
     const said = bet.hit ? L('Richtig:', 'Correct:') : L('Daneben:', 'Missed:');
     const xp = bet.hit && p.id === playerId ? `<b class="resultBetXp">+${XP_RULES.betHit}${NBSP}${L('EP', 'XP')}</b>` : '';
@@ -4510,7 +4511,7 @@
             const delta = r ? r.roundScore : 0;
             const prev = total - delta;
             const row = document.createElement('div');
-            const bet = isGameOver ? '' : resultBetLine(p); // the bets belong to the round sheet
+            const bet = resultBetLine(p); // game over: the deciding round has no round sheet of its own
             row.className = 'resultRow' + (r && r.breakdown.isWinner ? ' winner' : '') +
               (p.id === playerId ? ' isMe' : '') + (bet ? ' hasBet' : '');
             // Colour = sign only (green on a -170 read as "well done").
@@ -4531,7 +4532,7 @@
                 `<span class="resultName">${nameWithHeart(p.name)}${botMark(p)}</span>` +
                 `<span class="resultDelta resultDeltaSmall${deltaCls}">${fmtSigned(delta)}</span>` +
                 `<span class="resultTotal resultTotalBig">${fmtNum(total)}</span>` +
-                `</div>` + bar
+                `</div>` + bar + bet
               : `<div class="resultRowTop">` +
                 `<span class="resultName">${nameWithHeart(p.name)}${botMark(p)}</span>` +
                 `<span class="resultTotal">${L('gesamt', 'total')} ${fmtNum(total)}</span>` +
