@@ -98,7 +98,8 @@ federation): no Tailscale secret is stored in GitHub.
    Leave the policy's `ssh` section alone: the deploy uses OpenSSH with the
    forced command, not Tailscale SSH.
 2. **Trust credential** (Settings → Trust credentials → OpenID Connect): issuer
-   GitHub, subject `repo:floriandeutsch89/pikdame:environment:beta`,
+   GitHub, subject `repo:floriandeutsch89@70909123/pikdame@1285370264:environment:beta`
+   (GitHub sends the account and repository IDs; see {doc}`auto-deploy`),
    scope `auth_keys` (write), tag `tag:ci`.
 3. **Variables in the `beta` environment** (not secrets, neither is sensitive):
    `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE` from that credential.
