@@ -14,7 +14,8 @@
   const NBSP = ' ';
   // The effect of one hit ends within this; only the number lingers.
   const FX_MS = 400;
-  const INTRO_MS = 1750; // + the fade: under two seconds before the first card
+  // + the 0.24 s fade: about 4.5 s, every time; the CSS beats (--bi-*) are all in a second before.
+  const INTRO_MS = 4300;
 
   const BOSSES = {
     jack: { rank: ['B', 'J'], suit: 'diamond', name: ['Karo-Bube', 'Jack of Diamonds'] },

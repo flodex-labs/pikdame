@@ -73,7 +73,7 @@ passenden Skill festhalten, im selben PR, solange er offen ist.
    keine Endlos-Schleifen, nichts im Leerlauf oder verstecktem Tab, keine
    Layout-Lesungen in Schleifen; im PR `main` gegen Branch messen
    (CDP `Performance.getMetrics`: Layout-, Stil-, Skript-, Taskzeit).
-   Einzige Ausnahme: der Boss-Auftritt (< 2 s, vor der ersten Karte, Tipp
+   Einzige Ausnahme: der Boss-Auftritt (~4,5 s, vor der ersten Karte, Tipp
    überspringt). Was sonst zum Rundenstart erscheint (Abhebe-Einblendung,
    Rundenspruch), wartet auf ihn. Effekte am Tisch liegen unter jedem Dialog
    (`--z-table-fx`), nie wackelt der ganze Tisch.
