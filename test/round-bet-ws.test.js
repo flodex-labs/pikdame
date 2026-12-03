@@ -88,11 +88,15 @@ async function startTable(t, schema) {
 
 test('a bet reaches only its owner', async (t) => {
   const { a, b, ids } = await startTable(t, 'round_bet_ws');
+  const mark = b.seen.length;
   a.say({ type: 'roundBet', target: ids.b });
   await a.until((m) => m.type === 'state' && m.state.bet && m.state.bet.target === ids.b);
-  for (const m of b.seen) {
-    if (m.type === 'state' && m.state.bet) assert.equal(m.state.bet.target, null, 'B never sees A\'s guess');
-  }
+  // Frames are ordered per socket: B's pong arrives after its post-bet state.
+  b.say({ type: 'ping' });
+  await b.until((m) => m.type === 'pong');
+  const after = b.seen.slice(mark).filter((m) => m.type === 'state' && m.state.bet);
+  assert.ok(after.length > 0, 'B received a state after the bet');
+  for (const m of after) assert.equal(m.state.bet.target, null, 'B never sees the guess of A');
 });
 
 test('a malformed roundBet leaves the socket alive', async (t) => {
