@@ -89,6 +89,21 @@ const TABLE_SQL = `SELECT s.id, s.stammtisch_code, s.stammtisch_name,
   FROM stammtische s LEFT JOIN players o ON o.id = s.owner_player_id
   WHERE s.stammtisch_code = $1`;
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+// Day bounds at midnight German time (GameDay.js), so a match counts on the day the bucket would have booked it.
+const YEAR_SEATS_SQL = `SELECT s.stammtisch_name AS table_name, g.team_mode, me.team_no, me.won,
+  COALESCE((SELECT json_agg(json_build_object('name', COALESCE(op.player_name, o.player_name), 'team', o.team_no) ORDER BY o.seat_no)
+    FROM stammtisch_game_seats o LEFT JOIN players op ON op.id = o.player_id
+    WHERE o.stammtisch_id = me.stammtisch_id AND o.game_no = me.game_no AND NOT o.is_bot AND o.seat_no <> me.seat_no), '[]') AS others
+  FROM players p
+  JOIN stammtisch_game_seats me ON me.player_id = p.id AND NOT me.is_bot
+  JOIN stammtisch_games g ON g.stammtisch_id = me.stammtisch_id AND g.game_no = me.game_no
+  JOIN stammtische s ON s.id = me.stammtisch_id
+  WHERE p.player_key = $1
+    AND g.finished_at >= ($2::date::timestamp AT TIME ZONE 'Europe/Berlin')
+    AND g.finished_at < ($3::date::timestamp AT TIME ZONE 'Europe/Berlin')
+  ORDER BY g.finished_at, me.stammtisch_id, me.game_no`;
+
 /** A seat as the client knows it: its team only in a team match, a level only on a bot that has one (012). */
 function seatOf({ team, botDifficulty, ...p }, teamMode) {
   return { ...p, ...(teamMode ? { team } : {}), ...(botDifficulty ? { botDifficulty } : {}) };
@@ -564,7 +579,19 @@ function createStammtischStore(pool, { legacyFile = DEFAULT_DATA_FILE } = {}) {
     };
   }
 
-  return { ready, create, get, touch, recordGame, lastWinner, summary, chipInfo, listFor, remove, leave, SERIES_BEST_OF };
+  /**
+   * The name's human seats in matches finished from day `fromDay` up to (not
+   * including) `untilDay`, German days: for the year review (YearReview.stammtischBreakdown).
+   * Carries the table's NAME only, never its code.
+   */
+  async function yearSeats(name, fromDay, untilDay) {
+    const key = keyOf(name);
+    if (!key || !DAY_RE.test(String(fromDay)) || !DAY_RE.test(String(untilDay)) || fromDay >= untilDay) return [];
+    const { rows } = await query(YEAR_SEATS_SQL, [key, fromDay, untilDay]);
+    return rows.map((r) => ({ table: r.table_name, teamMode: !!r.team_mode, team: r.team_no, won: !!r.won, others: r.others || [] }));
+  }
+
+  return { ready, create, get, touch, recordGame, lastWinner, summary, chipInfo, listFor, remove, leave, yearSeats, SERIES_BEST_OF };
 }
 
 module.exports = { createStammtischStore, importLegacyFile, legacyRows, normalizeCode, generateCode, DEFAULT_DATA_FILE, SERIES_BEST_OF };

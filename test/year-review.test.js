@@ -90,6 +90,48 @@ test('buildReview: an older profile counts the year bucket, flagged when the cou
   assert.strictEqual(full.breakdownSince, null);
 });
 
+test('stammtischBreakdown: opponents and tables like bumpYear, a team partner is no opponent', () => {
+  const rows = [
+    { table: 'Familie', teamMode: false, team: null, won: false, others: [{ name: 'Gerda', team: null }, { name: 'Klaus', team: null }] },
+    { table: 'Familie', teamMode: false, team: null, won: true, others: [{ name: 'gerda', team: null }] },
+    { table: 'Skatfreunde', teamMode: true, team: 0, won: true, others: [{ name: 'Klaus', team: 0 }, { name: 'Gerda', team: 1 }] },
+  ];
+  assert.deepStrictEqual(YR.stammtischBreakdown(rows), {
+    opponents: { gerda: { name: 'Gerda', games: 3, wins: 2 }, klaus: { name: 'Klaus', games: 1, wins: 0 } },
+    tables: { familie: { name: 'Familie', games: 2, wins: 1 }, skatfreunde: { name: 'Skatfreunde', games: 1, wins: 1 } },
+  });
+  assert.deepStrictEqual(YR.stammtischBreakdown(null), { opponents: {}, tables: {} });
+});
+
+test('buildReview: Stammtisch matches before a late counter start complete opponent and table (bug report: 12 games, 3 won)', () => {
+  const profile = { id: `profile-${Date.parse('2025-03-01T10:00:00Z')}-x`, name: 'Gerda', gamesPlayed: 500, gamesWon: 260 };
+  // Since the counter: 12 games with Flo at the Stammtisch, 3 of them won.
+  let bucket;
+  for (let i = 0; i < 12; i++) bucket = YR.bumpYear(bucket, { date: '2026-11-02', won: i < 3, score: 900, opponents: ['Flo'], table: 'Familie' });
+  // Before it, in the table's own record: 30 games with Flo, 20 of them won.
+  const earlier = YR.stammtischBreakdown(Array.from({ length: 30 }, (_, i) => (
+    { table: 'Familie', teamMode: false, team: null, won: i < 20, others: [{ name: 'Flo', team: null }] })));
+  const r = YR.buildReview({ year: '2026', profile, bucket, trackingSince: '2026-10-17', earlierStammtisch: earlier });
+  assert.deepStrictEqual(r.favorite, { name: 'Flo', games: 42, wins: 23 });
+  assert.deepStrictEqual(r.table, { name: 'Familie', games: 42, wins: 23 });
+  assert.strictEqual(r.stammtischFullYear, true);
+  assert.strictEqual(r.breakdownSince, '2026-10-17', 'other opponents and the bots still start at the counter');
+  assert.strictEqual(r.totals.games, 12, 'the totals stay the bucket\'s: no other games are known for that time');
+
+  const without = YR.buildReview({ year: '2026', profile, bucket, trackingSince: '2026-10-17' });
+  assert.deepStrictEqual([without.favorite, without.stammtischFullYear], [{ name: 'Flo', games: 12, wins: 3 }, false]);
+  // A complete year (counter older than the year) never adds anything: those games are in the bucket already.
+  const full = YR.buildReview({ year: '2027', profile, bucket, trackingSince: '2026-10-17', earlierStammtisch: earlier });
+  assert.deepStrictEqual([full.favorite, full.stammtischFullYear], [{ name: 'Flo', games: 12, wins: 3 }, false]);
+  // Neither for a profile born after the counter began.
+  const young = { id: `profile-${Date.parse('2026-11-01T10:00:00Z')}-x`, name: 'Gerda', gamesPlayed: 12, gamesWon: 3 };
+  assert.strictEqual(YR.buildReview({ year: '2026', profile: young, bucket, trackingSince: '2026-10-17', earlierStammtisch: earlier }).favorite.games, 12);
+  // Only earlier Stammtisch games, nothing in the bucket for opponents: still a favourite.
+  const lone = YR.bumpYear(undefined, { date: '2026-11-02', won: false, score: 0 });
+  assert.deepStrictEqual(YR.buildReview({ year: '2026', profile, bucket: lone, trackingSince: '2026-10-17', earlierStammtisch: earlier }).favorite,
+    { name: 'Flo', games: 30, wins: 20 });
+});
+
 test('buildReview: no game that year means no review; missing parts stay missing', () => {
   assert.strictEqual(YR.buildReview({ year: '2026', profile: null, bucket: null }), null);
   assert.strictEqual(YR.buildReview({ year: '2026', profile: { id: 'profile-1-x', name: 'Neu' }, bucket: YR.noteStreak(undefined, 3) }), null);

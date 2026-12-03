@@ -43,7 +43,7 @@ const { puzzleForDate, publicPuzzle, checkAnswer, checkMeld, perfectStreakOn, XP
 const { createStammtischStore, normalizeCode: normalizeStammtischCode } = require('./game/StammtischStore');
 const { createGameHistoryStore, historyForPlayer } = require('./game/GameHistoryStore');
 const { createYearStatsStore } = require('./game/YearStatsStore');
-const { buildReview, isReviewSeason, yearOf } = require('./game/YearReview');
+const { buildReview, isReviewSeason, yearOf, stammtischBreakdown } = require('./game/YearReview');
 const { createYearReviewMailer, composeReviewMail, sampleReview, REVIEW_MAIL_CONSENT_VERSION } = require('./game/YearReviewMail');
 const { SessionRegistry, sanitizeName } = require('./game/SessionRegistry');
 const { isRecordWinner } = require('./game/Teams');
@@ -2169,12 +2169,28 @@ async function recordYearStats(session, results, gameRecord, date, streaks) {
 /** The December review for a name, or null (public mode, no game that year). */
 async function yearReviewFor(name, year) {
   if (PUBLIC_MODE || !name) return null;
+  const trackingSince = await yearStats.trackingSince();
   return buildReview({
     year,
     profile: await playerStore.getPlayerByName(name),
     bucket: await yearStats.yearFor(name, year),
-    trackingSince: await yearStats.trackingSince(),
+    trackingSince,
+    earlierStammtisch: await earlierStammtischFor(name, year, trackingSince),
   });
+}
+
+/** Stammtisch matches of the year before the counters began (a start inside the year),
+ *  null when there is no such gap or the store fails - the review then shows what it has. */
+async function earlierStammtischFor(name, year, trackingSince) {
+  const from = `${year}-01-01`;
+  if (!trackingSince || trackingSince <= from) return null;
+  const until = trackingSince < `${Number(year) + 1}-01-01` ? trackingSince : `${Number(year) + 1}-01-01`;
+  try {
+    return stammtischBreakdown(await stammtischStore.yearSeats(name, from, until));
+  } catch (err) {
+    logCrash('year-review-stammtisch', err, { player: name });
+    return null;
+  }
 }
 
 /** The profiles message: the statistics board's best plus `me` (with its own
