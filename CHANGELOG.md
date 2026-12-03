@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.148.3] - 2026-12-04
+
+### Changed
+- Debug-Ansicht: meldet auch, warum ein Boss-Auftritt gar nicht startet
+- Debug-Ansicht: neue Seite „Optionen“ mit den gespeicherten Einstellungen des Geräts
+
 ## [2.148.2] - 2026-12-03
 
 ### Fixed
