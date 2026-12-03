@@ -4,8 +4,8 @@
 #      <!-- bump: patch --> for patch updates). Without it the CI check
 #      changelog-fragment fails, and the update would never reach a release:
 #      release-pr.yml turns the fragments on main into the next version.
-#      (Skipped for github-actions/terraform/pip: they do not change the
-#      shipped artifact.)
+#      (Skipped for github-actions/terraform/pip and for mcp/: they do not
+#      change the shipped artifact.)
 #   2. Auto-merge for minor/patch updates once every check is green.
 #      MAJOR updates (new Node base image, Postgres major, ...) are never
 #      merged automatically - they get a reviewer and wait for a human.
@@ -70,6 +70,7 @@ jobs:
         id: fragment
         env:
           ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          DIRECTORY: ${{ steps.meta.outputs.directory }}
           UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
           DEPS_JSON: ${{ steps.meta.outputs.updated-dependencies-json }}
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -84,6 +85,12 @@ jobs:
           case "$ECOSYSTEM" in
             github_actions|terraform|pip)
               echo "$ECOSYSTEM does not change the shipped artifact - no changelog fragment."
+              exit 0
+              ;;
+          esac
+          case "$DIRECTORY" in
+            /mcp|/mcp/)
+              echo "mcp/ is its own package, not in the image - no changelog fragment."
               exit 0
               ;;
           esac
