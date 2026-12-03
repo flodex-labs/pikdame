@@ -15,7 +15,7 @@ Prebuilt images are published to GitHub Container Registry (amd64 + arm64):
 docker run -d --name pikdame \
   -p 8080:8080 \
   -v pikdame-data:/app/data \
-  ghcr.io/floriandeutsch89/pikdame-local:latest
+  ghcr.io/floriandeutsch89/pikdame:latest
 ```
 
 Open <http://localhost:8080>. That's it — no accounts, no database, no config.
@@ -55,8 +55,8 @@ flowchart LR
 **Configure**
 
 ```bash
-git clone https://github.com/floriandeutsch89/pikdame-local.git
-cd pikdame-local/docker
+git clone https://github.com/floriandeutsch89/pikdame.git
+cd pikdame/docker
 cp .env.example .env
 ```
 
@@ -159,8 +159,8 @@ logs on startup. Set `fsGroup: 10001` in the pod's security context.
 :sync: source
 
 ```bash
-git clone https://github.com/floriandeutsch89/pikdame-local.git
-cd pikdame-local
+git clone https://github.com/floriandeutsch89/pikdame.git
+cd pikdame
 npm install
 npm start          # → http://localhost:8080
 npm test           # the full suite

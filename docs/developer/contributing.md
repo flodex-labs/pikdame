@@ -27,7 +27,7 @@ gitGraph
    database; every test file works in its own schema).
 4. If the game changes (`public/`, `server.js`, `game/`, `models/`,
    `docker/`, dependencies): add a **changelog fragment** `changes/<topic>.md`
-   — format in [`changes/README.md`](https://github.com/floriandeutsch89/pikdame-local/blob/main/changes/README.md).
+   — format in [`changes/README.md`](https://github.com/floriandeutsch89/pikdame/blob/main/changes/README.md).
    Never edit the version or `CHANGELOG.md`; documentation, tests and CI
    need no fragment.
 5. Open a PR. CI runs the suite; the branch must be **up to date with

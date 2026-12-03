@@ -1,7 +1,7 @@
 # ONNX bots
 
 The bots play with a **trained neural policy** exported to ONNX. Since v2.43.0
-there is **one image**, `ghcr.io/floriandeutsch89/pikdame-local`, with the
+there is **one image**, `ghcr.io/floriandeutsch89/pikdame`, with the
 runtime (`onnxruntime-node`) and the models built in, and the learned bots are
 **on by default**.
 
@@ -42,7 +42,7 @@ Compose:
 ```yaml
 services:
   pikdame:
-    image: ghcr.io/floriandeutsch89/pikdame-local:latest
+    image: ghcr.io/floriandeutsch89/pikdame:latest
     environment:
       - PIKDAME_ONNX=0    # only if you want the heuristic bots
 ```
@@ -77,7 +77,7 @@ point the server at them:
 ```yaml
 services:
   pikdame:
-    image: ghcr.io/floriandeutsch89/pikdame-local:latest
+    image: ghcr.io/floriandeutsch89/pikdame:latest
     volumes:
       - pikdame-data:/app/data
       - ./models:/app/models:ro      # your trained .onnx files

@@ -24,8 +24,8 @@ contributing
 ## Getting the code running
 
 ```bash
-git clone https://github.com/floriandeutsch89/pikdame-local.git
-cd pikdame-local
+git clone https://github.com/floriandeutsch89/pikdame.git
+cd pikdame
 npm install
 # PostgreSQL is required, for the server and for the tests:
 export PIKDAME_DATABASE_URL=postgres://pikdame@localhost:5432/pikdame

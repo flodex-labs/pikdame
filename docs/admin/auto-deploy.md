@@ -93,7 +93,7 @@ disguise).
 ### 2. Install the deploy script and the sudo rule
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/scripts/pikdame-deploy.sh \
+curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/scripts/pikdame-deploy.sh \
   -o /usr/local/bin/pikdame-deploy
 chmod 755 /usr/local/bin/pikdame-deploy
 
@@ -233,7 +233,7 @@ tagged `tag:ci` via GitHub's OIDC token, so no Tailscale secret is stored.
 
 - Policy: grant `tag:ci` port 22 of the prod host (e.g. `tag:prod`), nothing else.
 - Trust credential subject:
-  `repo:floriandeutsch89/pikdame-local:environment:production`.
+  `repo:floriandeutsch89/pikdame:environment:production`.
 - Variables `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE` must be visible to the
   `production` environment.
 - `DEPLOY_HOST` = the host's Tailscale name or `100.x` address, and
