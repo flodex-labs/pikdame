@@ -41,6 +41,11 @@ node .claude/skills/ui-shots/scripts/ui-shots.js --out <dir> \
   table of humans with long names; `--pets-mood turn|rest|asleep` = sitting up, lying, sleeping). Every run prints
   `pets [...]: N shown, no overlap` or what the pet lies on: it must never cover anything. And
   `settings-pet` (the pet choice with its preview in "Optionen").
+- **Round bet:** `bet` (the bet card on a round just dealt from the engine, then folded by a real tap on a
+  seat - the held round quote follows - then reopened with the pick marked) and `bet-melds` (the card over
+  melds the bots laid before my first move). `--bet-case crowd`: three humans with long names; `--bet-case off`: "Rundenwette"
+  switched off, the same table without the card. Every shot prints `bet [view] ...`: the card's box, the meld
+  area and how far it scrolls, where piles and hand start (the card must not move them: compare with `off`).
 - **Turns passing:** `turns` plays a seeded engine game turn by turn (one state
   per turn, as the server sends it) and shoots an opponent on turn, the turn
   light frozen `--film` ms into its glide (default 350) and my turn. `--perf
