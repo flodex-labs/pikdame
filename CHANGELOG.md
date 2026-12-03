@@ -3,6 +3,18 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.146.0] - 2026-12-03
+
+### Changed
+- Das Projekt heißt auf GitHub jetzt `floriandeutsch89/pikdame` (vorher `pikdame-local`):
+  Docker-Image `ghcr.io/floriandeutsch89/pikdame`, Links im Spiel und in der Doku zeigen auf die neue Adresse
+- Abhängigkeiten aktualisiert (automatischer Dependabot-Check): cross-spawn 7.0.6→7.1.2
+- Abhängigkeiten aktualisiert (automatischer Dependabot-Check): ws 8.22.0→8.23.0
+
+### Fixed
+- Jahresrückblick: Lieblingsgegner und Stammtisch zählen jetzt alle Stammtisch-Partien seit Jahresbeginn, auch die vor dem Start der Jahreszählung. Bisher fehlten sie, und Siege und Niederlagen gegen den Lieblingsgegner stimmten nicht
+- Der Hinweis auf der Lieblingsgegner-Karte sagt jetzt genau, was ab wann gezählt ist
+
 ## [2.145.1] - 2026-11-23
 
 ### Changed
