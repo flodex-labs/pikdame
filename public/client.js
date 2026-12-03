@@ -11601,9 +11601,17 @@
   }
   let towerStartRetry = 0;
   /** Once per try (a new try is a new session): shown at its start, never after a resume mid-floor. */
+  let towerStartNoted = '';
   function updateTowerStart(f) {
     const st = lastState;
     const code = sessionCode || '';
+    if (f && f.boss) {
+      // Diagnostics (debug report): why a boss floor's entrance did or did not start, once per change.
+      const why = `boss start code=${!!code} handled=${towerIntroHandled === code} stored=${storageGet(TOWER_INTRO_KEY) === code} ` +
+        `fresh=${towerAtStart(st)} phase=${st.phase}/${st.turnPhase} ti=${st.turnIndexInRound} me=${st.currentPlayerId === playerId} ` +
+        `splash=${!!document.getElementById('studioSplash')} fx=${bossFxOn}`;
+      if (why !== towerStartNoted) { towerStartNoted = why; debugNote('event', why); }
+    }
     if (f && code && towerIntroHandled !== code && storageGet(TOWER_INTRO_KEY) !== code) {
       const fresh = towerAtStart(st);
       // Under the studio intro the entrance (or start card) would run out unseen ("Nochmal" reloads the page).
@@ -11614,7 +11622,7 @@
       if (fresh || st.phase !== 'cutting') {
         towerIntroHandled = code;
         storageSet(TOWER_INTRO_KEY, code);
-        if (fresh && f.boss) bossTable.playIntro(f.boss, { stage: f.stage });
+        if (fresh && f.boss) debugNote('event', `boss playIntro -> ${bossTable.playIntro(f.boss, { stage: f.stage })}`);
         else if (fresh) openTowerStart(f);
       }
     }
@@ -13361,12 +13369,25 @@
   function debugEnabled() { return storageGet(DEBUG_KEY) === 'on'; }
   function debugPages() { return debugView ? debugView.PAGES : ['layout']; }
   function debugPageLabel(page) {
-    return { layout: 'Layout', net: L('Netz', 'Network'), render: 'Render', game: L('Spiel', 'Game') }[page] || page;
+    return { layout: 'Layout', net: L('Netz', 'Network'), render: 'Render', game: L('Spiel', 'Game'), prefs: L('Optionen', 'Settings') }[page] || page;
   }
   function debugLayoutMode() {
     if (window.matchMedia('(orientation: landscape) and (max-height: 540px)').matches) return 'landscape';
     if (window.matchMedia('(min-width: 1100px)').matches) return 'desktop';
     return 'portrait';
+  }
+  /** The device's options as stored (null = default); never a token, name or code. */
+  function debugSettings() {
+    const raw = (k) => { const v = storageGet(k); return v == null ? null : String(v).slice(0, 8); };
+    let reduce = null;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on' : 'off'; } catch (e) { /* old browser */ }
+    return {
+      bossFx: bossFxOn ? 'on' : 'off', logo: logoMode(), sysRedMo: reduce, oppMoves: raw(OPP_MOVES_KEY),
+      ownMoves: raw(OWN_MOVES_KEY), turnLight: raw(TURN_LIGHT_KEY), pets: raw(PETS_KEY), sound: raw(SOUND_KEY),
+      music: raw(MUSIC_LEVEL_KEY), theme: raw(THEME_KEY), uiScale: raw(UI_SCALE_KEY), lang: raw(LANG_KEY),
+      cardback: raw(CARDBACK_KEY), mark: raw(TABLE_MARK_KEY), sort: raw(SORT_KEY), tips: raw(TIPS_KEY),
+      aidDisc: raw(AID_DISCARD_KEY), aidLay: raw(AID_LAYOFF_KEY), chart: raw(CHART_REVEAL_KEY), splashDev: raw(SPLASH_DEVICE_KEY),
+    };
   }
   /** Everything the view knows, as plain data: the panel's pages and the copied report read it. */
   function buildDebugReport() {
@@ -13427,6 +13448,7 @@
       },
       errors: snap.errors || [],
       events: snap.events || [],
+      settings: debugSettings(),
     };
   }
   // The panel's markup is static (index.html); markup of an older page has none: nothing to wire.

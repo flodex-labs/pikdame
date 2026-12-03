@@ -174,14 +174,14 @@ test('panel: pages turn, fold, move; the choice survives a reload', () => {
     assert.ok(!panel.classList.contains('hidden'));
     const body = doc.getElementById('dbgBody');
     const name = doc.getElementById('dbgPageName');
-    assert.strictEqual(name.textContent, 'Layout 1/4');
+    assert.strictEqual(name.textContent, 'Layout 1/5');
     assert.match(body.textContent, /^Pik Dame .*\nmode: portrait/);
     const seen = [];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       doc.getElementById('dbgPageBtn').click();
       seen.push(name.textContent);
     }
-    assert.deepStrictEqual(seen, ['Netz 2/4', 'Render 3/4', 'Spiel 4/4', 'Layout 1/4']);
+    assert.deepStrictEqual(seen, ['Netz 2/5', 'Render 3/5', 'Spiel 4/5', 'Optionen 5/5', 'Layout 1/5']);
     doc.getElementById('dbgPageBtn').click();
     assert.match(body.textContent, /\nws: open {2}online: true\n/);
     assert.strictEqual(window.localStorage.getItem('pikdame_debug_page'), 'net');
@@ -210,7 +210,7 @@ test('panel: pages turn, fold, move; the choice survives a reload', () => {
     again.window.localStorage.setItem('pikdame_debug_page', 'game');
     again.doc.getElementById('debugCheckbox').click();
     again.doc.getElementById('debugCheckbox').click();
-    assert.strictEqual(again.doc.getElementById('dbgPageName').textContent, 'Spiel 4/4');
+    assert.strictEqual(again.doc.getElementById('dbgPageName').textContent, 'Spiel 4/5');
     assert.deepStrictEqual(again.errors, []);
   } finally { again.window.close(); }
 });

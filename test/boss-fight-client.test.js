@@ -201,6 +201,9 @@ test('diagnostics: the entrance notes when it opens and why it closes (debug rep
   table.playIntro(view, { stage: 10 });
   dom.window.document.querySelector('.bossIntro:not(.leave)').click();
   table.playIntro(view, { stage: 10 });
+  assert.strictEqual(table.playIntro(view, { stage: 10 }), false);
+  assert.match(notes.at(-1), /^boss intro refused open=true known=true fx=true$/, 'a refused start says why');
+  notes.pop();
   table.closeIntro(true, 'left table phase=playing boss=false fx=true');
   assert.match(notes[0], /^boss intro open \w+ floor 10$/);
   assert.match(notes[1], /^boss intro close timer \d+ms( hidden)?$/);
