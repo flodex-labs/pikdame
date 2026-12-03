@@ -232,8 +232,11 @@ Same path as the beta deploy ({doc}`beta`, "SSH only over Tailscale"): with
 tagged `tag:ci` via GitHub's OIDC token, so no Tailscale secret is stored.
 
 - Policy: grant `tag:ci` port 22 of the prod host (e.g. `tag:prod`), nothing else.
-- Trust credential subject:
-  `repo:floriandeutsch89/pikdame:environment:production`.
+- Trust credential subject, exactly as GitHub sends it (with the account and
+  repository IDs; a rejected token shows the received value in the deploy log):
+  `repo:floriandeutsch89@70909123/pikdame@1285370264:environment:production`.
+  The audience stays the credential's own; a renamed repository only changes
+  the names in the subject.
 - Variables `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE` must be visible to the
   `production` environment.
 - `DEPLOY_HOST` = the host's Tailscale name or `100.x` address, and
