@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.147.0] - 2026-12-03
+
+### Changed
+- Kartenhaus: Der Auftritt des Bosses dauert jetzt bei jedem Kampf etwa 4,5 Sekunden statt
+  knapp 2 – erst der Alarm, dann dreht sich seine Karte herein, danach erscheinen Name,
+  seine Regel und „Leben gegen Leben“ nacheinander, und das ganze Bild steht noch einen
+  Moment still. Ein Tipp überspringt ihn wie bisher jederzeit, „Boss-Effekte“ unter
+  „Optionen“ schaltet ihn ganz ab
+
 ## [2.146.2] - 2026-12-03
 
 ### Fixed
