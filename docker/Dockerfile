@@ -49,8 +49,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev \
 # because the hotspot/CodeApp mode serves public/ straight from the checkout
 # and has to stay build-free (see CLAUDE.md).
 # $BUILDPLATFORM keeps this stage on the native builder: the output is plain
-# text and byte-identical for every target architecture, so running it under
-# QEMU for the arm64 image would only cost minutes.
+# text, byte-identical for every target architecture (a cross-build never
+# runs it under QEMU).
 # hadolint ignore=DL3029
 FROM --platform=$BUILDPLATFORM node:26-slim AS assets
 WORKDIR /app

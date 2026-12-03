@@ -51,7 +51,7 @@ Helm: `--set onnx.enabled=false` (sets `PIKDAME_ONNX=0`; default `true`).
 
 ## What is in the image
 
-Debian slim, ~436 MB, amd64 + arm64 (a Raspberry Pi with a 64-bit OS works).
+Debian slim, ~436 MB, amd64.
 
 :::{important}
 **Why Debian and not Alpine:** `onnxruntime-node` ships pre-built native
