@@ -148,7 +148,7 @@ async function generateMonth({
     if (stage <= 10 && !boss(stage)) {
       const gated = month >= R.LOW_GATE_FROM;
       const fitsLow = (f) => proven(f) && !f.relaxed && !f.boss && !!f.hard
-        && (!gated || (f.hard10 >= R.lowHardMin(stage) && f.medium10 >= R.lowMediumMin(stage)));
+        && (!gated || (f.hard10 >= R.lowHardMin(stage) && f.hard10 <= R.lowHardMax(stage) && f.medium10 >= R.lowMediumMin(stage)));
       if (only && !only.includes(stage)) {
         if (!fitsLow(kept)) { failed.push({ month, stage, kept: true }); log(`${month} floor ${stage}: kept, but off the rule`); }
         continue;
@@ -160,7 +160,7 @@ async function generateMonth({
         const zen = await zenProof(seed, stage);
         if (!zen) return null;
         if (!gated) return { seed, zen, hard: proofOf(hard) };
-        const hard10 = await rate({ seed, stage, month, n: R.HARD_GAMES, proxy: 'hard', within: [R.lowHardMin(stage), 100] });
+        const hard10 = await rate({ seed, stage, month, n: R.HARD_GAMES, proxy: 'hard', within: [R.lowHardMin(stage), R.lowHardMax(stage)] });
         if (hard10 == null) return null;
         const medium10 = await rate({ seed, stage, month, n: R.MEDIUM_GAMES, within: [R.lowMediumMin(stage), 100] });
         return medium10 == null ? null : { seed, zen, hard: proofOf(hard), hard10, medium10 };

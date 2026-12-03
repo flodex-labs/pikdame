@@ -154,6 +154,7 @@ async function proveAll() {
       if (boss && hard3 < R.BOSS_PERFECT_MIN) lost.push(`${month} floor ${stage} (Hard wins with three stars in ${hard3} % < ${R.BOSS_PERFECT_MIN} %)`);
       if (boss && hard2 < R.BOSS_CLEAR_MIN) lost.push(`${month} floor ${stage} (Hard wins clearly in ${hard2} % < ${R.BOSS_CLEAR_MIN} %)`);
       if (low && hard10 < R.lowHardMin(stage)) lost.push(`${month} floor ${stage} (Hard ${hard10} % < ${R.lowHardMin(stage).toFixed(1)} %)`);
+      if (low && hard10 > R.lowHardMax(stage)) lost.push(`${month} floor ${stage} (Hard ${hard10} % > ${R.lowHardMax(stage).toFixed(1)} %: too easy for the floor)`);
       if (low && medium10 < R.lowMediumMin(stage)) lost.push(`${month} floor ${stage} (medium ${medium10} % < ${R.lowMediumMin(stage).toFixed(1)} %)`);
       if (hard10 != null && month !== LEGACY.month && (stage > 10 || boss) && hard10 < gate) lost.push(`${month} floor ${stage} (Hard ${hard10} % < ${gate.toFixed(1)} %)`);
       if (boss && hard10 > R.bossHardMax(stage)) lost.push(`${month} floor ${stage} (Hard ${hard10} % > ${R.bossHardMax(stage)} %: too easy for a boss)`);

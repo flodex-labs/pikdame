@@ -48,7 +48,7 @@ function assertRule(month, floors) {
     if (stage <= 10) {
       assert.ok(f.hard && f.hard[0] >= 1 && f.hard[1] <= R.marginCap(stage), `${month} floor ${stage}: Hard's tight star`);
       if (month >= R.LOW_GATE_FROM && !f.relaxed) {
-        assert.ok(f.hard10 >= R.lowHardMin(stage), `${month} floor ${stage}: Hard ${f.hard10} % below ${R.lowHardMin(stage)} %`);
+        assert.ok(f.hard10 >= R.lowHardMin(stage) && f.hard10 <= R.lowHardMax(stage), `${month} floor ${stage}: Hard ${f.hard10} % outside ${R.lowHardMin(stage)}-${R.lowHardMax(stage)} %`);
         assert.ok(f.medium10 >= R.lowMediumMin(stage), `${month} floor ${stage}: medium ${f.medium10} % below ${R.lowMediumMin(stage)} %`);
       }
       return;

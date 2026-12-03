@@ -15,7 +15,7 @@ const OnnxPolicy = require('../game/OnnxPolicy');
 const TowerSeeds = require('../game/TowerSeeds');
 const proofs = require('./fixtures/tower-proofs.json');
 const { playFloor, needsNet } = require('../game/TowerPlay');
-const { mediumWindow, hardMin, bossMediumWindow, bossHardMin, bossHardMax, BOSS_CLEAR_MIN, BOSS_PERFECT_MIN, lowHardMin, lowMediumMin, LOW_GATE_FROM } = require('../game/TowerRule');
+const { mediumWindow, hardMin, bossMediumWindow, bossHardMin, bossHardMax, BOSS_CLEAR_MIN, BOSS_PERFECT_MIN, lowHardMin, lowHardMax, lowMediumMin, LOW_GATE_FROM } = require('../game/TowerRule');
 
 const net = OnnxPolicy.enabled() && OnnxPolicy.available();
 const legacy = (month, stage) => month === BotTower.LEGACY_MONTH && stage <= 10;
@@ -36,7 +36,7 @@ test('every committed month has its proof games', () => {
       assert.strictEqual(!!f.boss, boss, `${month} floor ${stage}: ${boss ? 'a boss floor needs a deal picked as one' : 'no boss floor'}`);
       // Floors 1-9: one undisturbed Hard win is not enough from LOW_GATE_FROM on (a single-line deal).
       if (stage <= 10 && !boss && month >= LOW_GATE_FROM) {
-        assert.ok(f.hard10 >= lowHardMin(stage), `${month} floor ${stage}: Hard wins ${f.hard10} % (< ${lowHardMin(stage).toFixed(1)} %)`);
+        assert.ok(f.hard10 >= lowHardMin(stage) && f.hard10 <= lowHardMax(stage), `${month} floor ${stage}: Hard wins ${f.hard10} % (outside ${lowHardMin(stage).toFixed(1)}-${lowHardMax(stage).toFixed(1)} %)`);
         assert.ok(f.medium10 >= lowMediumMin(stage), `${month} floor ${stage}: medium wins ${f.medium10} % (< ${lowMediumMin(stage).toFixed(1)} %)`);
       }
       if (stage > 10 || boss) {

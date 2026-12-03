@@ -36,9 +36,10 @@ const BOSS_PERFECT_MIN = 5;
 /** Floors 1-10: Hard's star must not be a landslide (floor 10: 60 points). */
 const marginCap = (stage) => 260 - 20 * stage;
 
-/** Floors 1-9 (months from LOW_GATE_FROM): Hard with 10 % slips wins >= 70-60 %, Mittel >= 60-40 %;
- *  one undisturbed Hard win let a single-line deal through (December's floor 8: 55 %). */
-const lowHardMin = (stage) => 70 - ((stage - 1) * 10) / 8;
+/** Floors 1-9 (months from LOW_GATE_FROM): Hard with 10 % slips in a band falling 85-100 % to 60-80 %
+ *  (no ceiling with easy bots, floors 1-2), Mittel >= 60-40 %; one undisturbed Hard win let a single-line deal through. */
+const lowHardMin = (stage) => 85 - ((stage - 1) * 25) / 8;
+const lowHardMax = (stage) => (stage <= 2 ? 100 : lowHardMin(stage) + 20);
 const lowMediumMin = (stage) => 60 - ((stage - 1) * 20) / 8;
 const LOW_GATE_FROM = '2026-12';
 
@@ -58,5 +59,5 @@ const candidateSeed = (month, stage, i, lane = 'a') => fnv(`${month}|${stage}|${
 
 module.exports = {
   GEN_VERSION, MEDIUM_GAMES, HARD_GAMES, MAX_TRIES, NEAREST_TRIES,
-  hardMin, mediumMin, mediumMax, mediumWindow, bossHardMin, bossHardMax, bossMediumWindow, BOSS_CLEAR_MIN, BOSS_PERFECT_MIN, marginCap, lowHardMin, lowMediumMin, LOW_GATE_FROM, fnv, candidateSeed,
+  hardMin, mediumMin, mediumMax, mediumWindow, bossHardMin, bossHardMax, bossMediumWindow, BOSS_CLEAR_MIN, BOSS_PERFECT_MIN, marginCap, lowHardMin, lowHardMax, lowMediumMin, LOW_GATE_FROM, fnv, candidateSeed,
 };
