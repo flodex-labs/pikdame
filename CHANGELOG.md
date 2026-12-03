@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.147.2] - 2026-12-03
+
+### Fixed
+- Nach der Anmeldung (Passkey, Passwort, Link) zeigte der Startbildschirm noch die Daten des Gast-Namens:
+  Stufe 1, Tages-Challenge offen, falsche Kartenhaus-Etagen. Jetzt gilt sofort der Kontoname
+
 ## [2.147.1] - 2026-12-03
 
 ### Fixed
