@@ -256,7 +256,7 @@ Negativ-Effekt → nicht ausliefern, als „investigated, not shipped“ notiere
    CI `changelog-fragment` prüft beides. Nur Doku, Skills, Tests oder CI:
    kein Fragment. Hat sich main bewegt: erst mergen, dann pushen.
 3. Push → PR → CI → Squash-Merge (macht der Nutzer) → Branch löschen.
-   Release-PR, Tag, Release und GHCR-Image erzeugen die Workflows (Release erst nach grünem CI auf main; der Release-PR überspringt schwere Jobs, `scope`) — nichts
+   Release-PR, Tag, Release und GHCR-Image erzeugen die Workflows (Release erst nach grünem CI auf main; der Release-PR und sein Merge-Commit (nach grünem CI des Vorgängers) überspringen schwere Jobs, `scope`) — nichts
    manuell. Abhängige Arbeit als Stack (Basis = Branch des Vorgängers),
    unabhängige PRs nie stapeln. Vor dem Merge muss der Branch auf main-Stand
    sein: ohne Konflikt per „Update branch“ (`update_pull_request_branch`).
