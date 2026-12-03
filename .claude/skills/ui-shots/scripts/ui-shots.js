@@ -100,6 +100,7 @@
 // real tap on a seat (the round quote follows), then reopened: the pick marked. bet-melds: the card
 // over melds the bots laid before my first move. --bet-case crowd: three humans with long names;
 // --bet-case off: "Rundenwette" switched off (the same table without the card, to compare the regions).
+// roundend-bets: the round sheet with the bets revealed (--bet-case crowd: four humans, every form of the line).
 'use strict';
 // The tower scenes play engine games with a human seat: those are no human moves for training.
 process.env.PIKDAME_LOG_GAMES = '0';
@@ -290,6 +291,19 @@ const BASE_STATE = {
 };
 const ROUND_END = { ...BASE_STATE, phase: 'roundEnd', totals: SCORE_HISTORY[2].totals,
   lastRoundResult: { p1: mk(-45), b1: mk(270, true), b2: mk(110), b3: mk(-35) } };
+// roundend-bets: the round sheet with the round bets revealed. Oma Gerda sits in Horst's seat; I hit, she
+// missed (on me). --bet-case crowd: four humans, a long name, all four bet (every form of the line) and I was
+// caught with the Queen myself: her chip, the bet and its XP share my row.
+const betRoundEnd = (crowd) => {
+  const names = crowd ? { b1: 'Oma Gerda', b2: 'Maximilian-Alexan', b3: 'Wilhelmine' } : { b2: 'Oma Gerda' };
+  const human = (p) => (names[p.id] ? { ...p, name: names[p.id], isBot: false, botDifficulty: undefined } : p);
+  return { ...ROUND_END, players: PLAYERS.map(human),
+    lastRoundStats: BASE_STATE.lastRoundStats.map((s) => (names[s.id] ? { ...s, name: names[s.id] } : crowd ? { ...s, pikDameCount: 1 } : s)),
+    lastRoundBets: crowd
+      ? [{ playerId: 'p1', target: 'b2', hit: true }, { playerId: 'b1', target: 'nobody', hit: false },
+        { playerId: 'b2', target: 'b2', hit: true }, { playerId: 'b3', target: 'p1', hit: true }]
+      : [{ playerId: 'p1', target: 'b3', hit: true }, { playerId: 'b2', target: 'p1', hit: false }] };
+};
 const GAME_OVER = { ...BASE_STATE, phase: 'gameOver', roundNumber: 6, totals: { p1: 880, b1: 1045, b2: 610, b3: 320 },
   scoreHistory: [...SCORE_HISTORY, { round: 4, totals: { p1: 480, b1: 700, b2: 380, b3: 190 } },
     { round: 5, totals: { p1: 700, b1: 820, b2: 500, b3: 260 } }, { round: 6, totals: { p1: 880, b1: 1045, b2: 610, b3: 320 } }],
@@ -2080,7 +2094,8 @@ async function fanOut() {
           const challenge = sc === 'gameover-challenge';
           const over = { 'gameover-win': GAME_OVER_WIN, 'gameover-team': TEAM_GAME_OVER, 'gameover-team-win': TEAM_GAME_OVER_WIN,
             'gameover-team-rivals': TEAM_GAME_OVER_RIVALS, 'gameover-team-stammtisch': TEAM_GAME_OVER_WIN }[sc] || GAME_OVER;
-          const roundEnd = sc === 'roundend-team' ? TEAM_ROUND_END : ROUND_END;
+          const roundEnd = sc === 'roundend-team' ? TEAM_ROUND_END
+            : sc === 'roundend-bets' ? betRoundEnd(arg('bet-case', '') === 'crowd') : ROUND_END;
           await seedRandom();
           inject({ type: 'state', state: sc.startsWith('gameover') ? { ...over, challengeDate: challenge ? TODAY : null } : roundEnd });
           if (atStammtisch) inject({ type: 'stammtisch', summary: { code: 'STMOCK1', ...STAMMTISCH }, seriesEvent: null, goalEvents: [] });
@@ -2111,7 +2126,20 @@ async function fanOut() {
             await page.evaluate(() => { const b = document.querySelector('.resultSeries'); if (b) b.scrollIntoView({ block: 'center' }); });
             await page.waitForTimeout(200);
           }
-          await bandShot(sc);
+          if (sc === 'roundend-bets' || sc === 'roundend') {
+            // The bet lines must cost no row its place: how far the list scrolls, where the button sits (roundend: without them).
+            const r = await page.evaluate(() => {
+              const box = (e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+              const body = document.getElementById('resultBody');
+              const rows = [...body.querySelectorAll('.resultRow')];
+              const bets = [...body.querySelectorAll('.resultBet')];
+              return { bets: bets.length, cut: bets.filter((b) => { const t = b.querySelector('.resultBetText'); return t.scrollWidth > t.clientWidth; }).length,
+                rows: rows.length, lastRow: box(rows[rows.length - 1]), body: box(body), scrolls: body.scrollHeight - body.clientHeight,
+                next: box(document.getElementById('resultContinueBtn')), vh: window.innerHeight };
+            });
+            console.log(`${sc} [${vn}]: ${r.bets} bet lines (${r.cut} cut), ${r.rows} rows, last row ends ${r.lastRow.bottom}, list area ${r.body.top}-${r.body.bottom} (scrolls ${r.scrolls} px), button ${r.next.top}-${r.next.bottom} of ${r.vh}`);
+          }
+          await bandShot(`${sc}${sc === 'roundend-bets' && arg('bet-case', '') ? `-${arg('bet-case', '')}` : ''}`);
         }
       }
       await ctx.close();

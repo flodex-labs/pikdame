@@ -1490,11 +1490,27 @@
     if (!lastState || lastState.phase !== 'playing' || betRoundOf(lastState) !== held.round) return;
     showToast(held.text, { duration: 5000, priority: true });
   }
+  function betSeatName(target) {
+    const p = lastState.players.find((x) => x.id === target);
+    return p ? p.name : '?';
+  }
   function betChoiceLabel(target) {
     if (target === 'nobody') return L('Niemand', 'Nobody');
     if (target === playerId) return L('Ich', 'Me');
-    const p = lastState.players.find((x) => x.id === target);
-    return p ? p.name : '?';
+    return betSeatName(target);
+  }
+  /** Round sheet: whom this seat bet on (state.lastRoundBets, public from the round end on), or ''. */
+  function resultBetLine(p) {
+    const bet = (lastState.lastRoundBets || []).find((b) => b.playerId === p.id);
+    if (!bet) return '';
+    const text = bet.target === 'nobody' ? L('tippte auf niemanden', 'bet on nobody')
+      : bet.target === p.id ? L('tippte auf sich selbst', 'bet on themselves')
+        : L(`tippte auf ${betSeatName(bet.target)}`, `bet on ${betSeatName(bet.target)}`);
+    // Check or cross carries hit and miss, the colour only repeats it; the hidden word says it to a screen reader.
+    const said = bet.hit ? L('Richtig:', 'Correct:') : L('Daneben:', 'Missed:');
+    const xp = bet.hit && p.id === playerId ? `<b class="resultBetXp">+${XP_RULES.betHit}${NBSP}${L('EP', 'XP')}</b>` : '';
+    return `<div class="resultBet ${bet.hit ? 'hit' : 'miss'}">${iconHtml(bet.hit ? 'check' : 'close')}`
+      + `<span class="visuallyHidden">${said}</span><span class="resultBetText">${escapeHtml(text)}</span>${xp}</div>`;
   }
   /** The card for this render (the meld area is rebuilt every time), or null. */
   function betCardNode() {
@@ -4494,8 +4510,9 @@
             const delta = r ? r.roundScore : 0;
             const prev = total - delta;
             const row = document.createElement('div');
+            const bet = isGameOver ? '' : resultBetLine(p); // the bets belong to the round sheet
             row.className = 'resultRow' + (r && r.breakdown.isWinner ? ' winner' : '') +
-              (p.id === playerId ? ' isMe' : '');
+              (p.id === playerId ? ' isMe' : '') + (bet ? ' hasBet' : '');
             // Colour = sign only (green on a -170 read as "well done").
             const deltaCls = delta > 0 ? ' pos' : delta < 0 ? ' neg' : '';
             const rank = 1 + lastState.players.filter((o) => totalOf(o) > total).length;
@@ -4519,7 +4536,7 @@
                 `<span class="resultName">${nameWithHeart(p.name)}${botMark(p)}</span>` +
                 `<span class="resultTotal">${L('gesamt', 'total')} ${fmtNum(total)}</span>` +
                 `<span class="resultDelta${deltaCls}">${fmtSigned(delta)}</span>` +
-                `</div>` + bar;
+                `</div>` + bar + bet;
             const queen = p.id === playerId ? queenChip() : null;
             if (queen) {
               row.classList.add('hasQueenChip');

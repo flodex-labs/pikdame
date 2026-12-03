@@ -178,6 +178,129 @@ test('result sheet: sort toggle switches to seat order and is remembered per dev
   assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
 });
 
+// Round bet: the sheet says who bet on whom (state.lastRoundBets, public from the round end on).
+function betState() {
+  const st = roundEndState();
+  // A second human at the table: Horst sits there himself.
+  Object.assign(st.players[2], { isBot: false, botDifficulty: undefined });
+  st.lastRoundBets = [{ playerId: 'p1', target: 'b2', hit: true }, { playerId: 'b2', target: 'nobody', hit: false }];
+  return st;
+}
+function showSheet(sock, st, me = 'p1') {
+  sock._emit('message', { data: JSON.stringify({ type: 'joined', playerId: me, playerToken: 't', sessionCode: 'ABCD' }) });
+  sock._emit('message', { data: JSON.stringify({ type: 'state', state: st }) });
+}
+const rowOf = (doc, name) => [...doc.querySelectorAll('#resultBody .resultRow')]
+  .find((r) => r.querySelector('.resultName').textContent.trim().startsWith(name));
+
+test('round sheet shows who bet on whom', async (t) => {
+  const { window, errors, ws } = boot();
+  t.after(() => window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  showSheet(ws(), betState());
+  const doc = window.document;
+
+  assert.equal(doc.querySelectorAll('#resultBody .resultBet').length, 2, 'one line per betting human, none for a bot');
+  const myRow = rowOf(doc, 'Flo');
+  const mine = myRow.querySelector('.resultBet');
+  assert.ok(mine.classList.contains('hit') && !mine.classList.contains('miss'));
+  assert.match(mine.textContent, /tippte auf Horst/);
+  assert.match(mine.querySelector('.resultBetXp').textContent, /^\+10\sEP$/, 'my own hit names its XP');
+  assert.equal(mine.querySelector('use').getAttribute('href'), '#i-check');
+  assert.equal(mine.querySelector('svg.icon').getAttribute('aria-hidden'), 'true');
+  assert.match(mine.querySelector('.visuallyHidden').textContent, /Richtig/, 'hit or miss is said in words too, not by the icon alone');
+  // Inside the row, below its name line; the folded breakdown stays the row's last line.
+  const kids = [...myRow.children];
+  assert.ok(kids.indexOf(mine) > kids.indexOf(myRow.querySelector('.resultRowTop')));
+  assert.ok(kids[kids.length - 1].matches('details.resultBreakdown'));
+
+  const other = rowOf(doc, 'Horst').querySelector('.resultBet');
+  assert.ok(other.classList.contains('miss') && !other.classList.contains('hit'));
+  assert.match(other.textContent, /tippte auf niemanden/);
+  assert.equal(other.querySelector('.resultBetXp'), null, 'a miss pays nothing');
+  assert.equal(other.querySelector('use').getAttribute('href'), '#i-close');
+  assert.match(other.querySelector('.visuallyHidden').textContent, /Daneben/);
+  for (const bot of ['Klaus', 'Maria']) assert.equal(rowOf(doc, bot).querySelector('.resultBet'), null);
+  // .hasBet is what the landscape layout hangs on: set exactly on the rows with a line.
+  assert.deepEqual([...doc.querySelectorAll('#resultBody .resultRow.hasBet .resultName')].map((n) => n.textContent.trim()).sort(), ['Flo', 'Horst']);
+
+  // A re-sort rebuilds the rows: the lines come back in the same rows.
+  doc.querySelector('#resultBody .resultSortBtn[data-mode="seat"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(doc.querySelectorAll('#resultBody .resultBet').length, 2);
+  assert.match(rowOf(doc, 'Flo').querySelector('.resultBet').textContent, /tippte auf Horst/);
+  assert.match(rowOf(doc, 'Horst').querySelector('.resultBet').textContent, /tippte auf niemanden/);
+  assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+});
+
+test('round sheet: XP only on my own hit, a bet on oneself says so, English copy', async (t) => {
+  const seen = boot();
+  t.after(() => seen.window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  const st = betState();
+  st.lastRoundBets = [{ playerId: 'p1', target: 'b2', hit: true }, { playerId: 'b2', target: 'b2', hit: true }];
+  showSheet(seen.ws(), st, 'b2'); // Horst looks at the sheet
+  const doc = seen.window.document;
+  assert.equal(rowOf(doc, 'Flo').querySelector('.resultBetXp'), null, 'another seat\'s hit shows no XP');
+  assert.match(rowOf(doc, 'Flo').querySelector('.resultBet').textContent, /tippte auf Horst/);
+  assert.match(rowOf(doc, 'Horst').querySelector('.resultBet').textContent, /tippte auf sich selbst/);
+  assert.ok(rowOf(doc, 'Horst').querySelector('.resultBetXp'));
+  assert.deepEqual(seen.errors, [], `Client-Fehler: ${seen.errors.join(' | ')}`);
+
+  const en = boot({ pikdame_lang: 'en' });
+  t.after(() => en.window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  st.lastRoundBets = [{ playerId: 'p1', target: 'p1', hit: false }, { playerId: 'b2', target: 'nobody', hit: true }];
+  showSheet(en.ws(), st, 'b2');
+  const enDoc = en.window.document;
+  assert.match(rowOf(enDoc, 'Flo').querySelector('.resultBet').textContent, /bet on themselves/);
+  assert.match(rowOf(enDoc, 'Horst').querySelector('.resultBet').textContent, /bet on nobody/);
+  assert.match(rowOf(enDoc, 'Horst').querySelector('.resultBetXp').textContent, /^\+10\sXP$/);
+  assert.deepEqual(en.errors, [], `Client-Fehler: ${en.errors.join(' | ')}`);
+});
+
+// jsdom loads no style.css: the landscape layout is a source contract (measured with ui-shots roundend-bets).
+test('round sheet at ~400 px: the bet line sits beside the name, in the last landscape block', () => {
+  const css = fs.readFileSync(path.join(pub, 'style.css'), 'utf8');
+  const last = css.slice(css.lastIndexOf('@media (orientation: landscape) and (max-height: 540px)'));
+  assert.ok(last.includes('.resultRow.hasBet > .resultRowTop { display: contents; }'), 'name, total and delta become cells of the row');
+  assert.ok(last.includes('.resultRow.hasBet > .resultBet { grid-area: 1 / 3;'), 'the line shares their line');
+  const betRules = css.match(/[^{}]*\.resultBet\b[^{]*\{[^}]*\}/g) || [];
+  assert.ok(betRules.length >= 4, `${betRules.length} rules for the line`);
+  for (const rule of betRules) {
+    assert.ok(!/background|#[0-9a-f]{3,8}\b|rgba?\(/i.test(rule.slice(rule.indexOf('{'))), `sheet colours only, no surface of its own: ${rule.trim()}`);
+  }
+});
+
+test('no bets, no line', async (t) => {
+  for (const bets of [[], undefined]) {
+    const { window, errors, ws } = boot();
+    t.after(() => window.close());
+    await new Promise((r) => setTimeout(r, 10));
+    const st = betState();
+    if (bets) st.lastRoundBets = bets; else delete st.lastRoundBets; // a state from a server before the feature
+    showSheet(ws(), st);
+    assert.equal(window.document.querySelectorAll('#resultBody .resultRow').length, 4);
+    assert.equal(window.document.querySelectorAll('.resultBet').length, 0, `lastRoundBets ${JSON.stringify(bets)}`);
+    assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+  }
+});
+
+test('game-over sheet shows no bet lines', async (t) => {
+  const { window, errors, ws } = boot();
+  t.after(() => window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  const st = betState(); // the last round's bets are still in the state when the match ends
+  Object.assign(st, {
+    phase: 'gameOver', totals: { p1: 880, b1: 1045, b2: 610, b3: 320 },
+    scoreHistory: [{ round: 1, totals: { p1: 880, b1: 1045, b2: 610, b3: 320 } }],
+    gameOverInfo: { winnerId: 'b1', totalTurns: 90, totalRounds: 1, highlights: [] },
+  });
+  showSheet(ws(), st);
+  assert.equal(window.document.querySelectorAll('#resultBody .resultRow').length, 4);
+  assert.equal(window.document.querySelectorAll('.resultBet').length, 0, 'they belong to the round sheet');
+  assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+});
+
 test('identity chip: avatar opens the progress sheet, name still edits; streak sits with the daily tasks', async (t) => {
   const { window, errors, ws } = boot({ pikdame_player_name: 'Flo' });
   t.after(() => window.close());
