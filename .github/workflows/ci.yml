@@ -63,7 +63,27 @@ jobs:
           HEAD_BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
         run: node scripts/check-changes.js --base=HEAD^1 --head=HEAD --branch="$HEAD_BRANCH"
 
+  # The bot's release PR only moves the version, CHANGELOG.md and deletes
+  # fragments: nothing a heavy job could catch. Decided from the real diff, not
+  # the branch name, so a hand-edited release PR with code is still tested.
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release_only: ${{ steps.s.outputs.release_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the PR merge commit and its first parent, the base
+      - name: Is this a version-bump-only PR?
+        id: s
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "release_only=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          node scripts/release-only-diff.js HEAD^1 HEAD | tee -a "$GITHUB_OUTPUT"
+
   test:
+    needs: scope
+    if: needs.scope.outputs.release_only != 'true'
     runs-on: ubuntu-latest
     # A normal run takes ~3 min; a file whose process never exits is not caught by
     # --test-timeout and once ran 4.6 h until cancelled.
@@ -125,6 +145,8 @@ jobs:
   # runtime the image pins - outside the repo, never in package.json. Per PR
   # (about a minute) rather than nightly: the PR that breaks a deal goes red.
   tower-proofs:
+    needs: scope
+    if: needs.scope.outputs.release_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -150,6 +172,8 @@ jobs:
   # it only builds when the PR touches what decides deals or proofs; otherwise
   # it passes at once (a job skipped by a path filter would hang a required check).
   tower-generate:
+    needs: scope
+    if: needs.scope.outputs.release_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -236,6 +260,8 @@ jobs:
   # instead of building it again. The layer cache is shared with beta.yml and
   # release.yml, so their builds of the same commit are mostly cache hits.
   image:
+    needs: scope
+    if: needs.scope.outputs.release_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -257,7 +283,7 @@ jobs:
           retention-days: 1
 
   docker-security:
-    needs: image
+    needs: image # skipped with it on a release-only PR
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -309,7 +335,7 @@ jobs:
           [ "$COUNT" = "0" ]
 
   docker-smoke:
-    needs: image
+    needs: image # skipped with it on a release-only PR
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -440,20 +466,28 @@ jobs:
           echo "imprint values map to PIKDAME_IMPRINT_*."
 
   # The ONE required status check: branch protection names only this job, so a
-  # new or renamed job never needs a settings change. Skipped jobs (e.g.
-  # changelog-fragment outside pull requests) count as passed.
+  # new or renamed job never needs a settings change. Skipped jobs count as
+  # passed only where expected: changelog-fragment outside pull requests, the
+  # heavy jobs on a release-only PR (scope).
   ci-ok:
     # always(), not !cancelled(): GitHub counts a SKIPPED required check as
     # passed, so a cancelled run must fail here instead of skipping. The red
     # check on a commit a newer push replaced is the price.
     if: always()
-    needs: [secret-scan, changelog-fragment, test, tower-proofs, tower-generate, dependency-check, image, docker-security, docker-smoke, helm-validate]
+    needs: [scope, secret-scan, changelog-fragment, test, tower-proofs, tower-generate, dependency-check, image, docker-security, docker-smoke, helm-validate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job passed or was skipped
         env:
           NEEDS: ${{ toJSON(needs) }}
+          RELEASE_ONLY: ${{ needs.scope.outputs.release_only }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null
+          # scope itself must succeed; "skipped" is fine for the heavy jobs only on a release-only PR.
+          echo "$NEEDS" | jq -e --arg ro "$RELEASE_ONLY" '
+            ["test","tower-proofs","tower-generate","image","docker-security","docker-smoke"] as $heavy
+            | to_entries | all(.[];
+                .value.result == "success"
+                or (.value.result == "skipped" and (.key == "changelog-fragment" or ($ro == "true" and (.key as $k | $heavy | index($k))))))
+          ' > /dev/null
