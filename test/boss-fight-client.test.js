@@ -187,6 +187,28 @@ test('the entrance runs its full length on every appearance; a tap skips it at a
   }
 });
 
+test('diagnostics: the entrance notes when it opens and why it closes (debug report)', (t) => {
+  const dom = new JSDOM('<!DOCTYPE html><body></body>');
+  globalThis.document = dom.window.document;
+  t.after(() => { delete globalThis.document; dom.window.close(); });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const notes = [];
+  const table = Boss.createTable({ L: DE, esc: String, motion: () => true, fx: () => true, note: (s) => notes.push(s) });
+  const view = viewOf(10);
+  table.playIntro(view, { stage: 10 });
+  t.mock.timers.tick(Boss.INTRO_MS);
+  table.playIntro(view, { stage: 10 });
+  dom.window.document.querySelector('.bossIntro:not(.leave)').click();
+  table.playIntro(view, { stage: 10 });
+  table.closeIntro(true, 'left table phase=playing boss=false fx=true');
+  assert.match(notes[0], /^boss intro open \w+ floor 10$/);
+  assert.match(notes[1], /^boss intro close timer \d+ms( hidden)?$/);
+  assert.match(notes[3], /^boss intro close tap \w+ synthetic \d+ms( hidden)?$/, 'a tap says so, and whether the browser made it');
+  assert.match(notes[5], /^boss intro close left table phase=playing boss=false fx=true \d+ms( hidden)?$/);
+  const noNote = Boss.createTable({ L: DE, esc: String, motion: () => true, fx: () => true });
+  assert.doesNotThrow(() => { noNote.playIntro(view, { stage: 10 }); noNote.closeIntro(false); }, 'no note hook: nothing breaks');
+});
+
 test('reduced motion: one still picture, as long', (t) => {
   const { table, overlay, tick } = introTable(t, { motion: false });
   assert.strictEqual(table.playIntro(viewOf(10), { stage: 10 }), true);

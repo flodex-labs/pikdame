@@ -15,6 +15,7 @@
   const FRAME_GAP_MS = 1000; // a longer gap is a hidden tab, not a slow frame
   const ERRORS_KEPT = 10;
   const TYPES_KEPT = 12;
+  const EVENTS_KEPT = 12;
   const SUITS = { S: '♠', H: '♥', D: '♦', C: '♣' };
 
   /** The last `size` samples: last, mean and maximum. */
@@ -57,6 +58,7 @@
     const frameMs = meter(60);
     const long = { seen: false, count: 0, maxMs: 0 };
     const errors = [];
+    const events = []; // short lines with their time, e.g. why the boss entrance closed
     let renders = 0;
     let frameAt = null;
 
@@ -95,6 +97,11 @@
         errors.push({ at: new Date().toISOString(), msg: String(what).slice(0, 300) });
         if (errors.length > ERRORS_KEPT) errors.shift();
       },
+      /** A short event line ("intro close tap 812ms"), kept with its clock time. */
+      event(text) {
+        events.push({ ms: Math.round(now()), text: String(text).slice(0, 120) });
+        if (events.length > EVENTS_KEPT) events.shift();
+      },
       snapshot() {
         const t = now();
         const f = frameMs.read();
@@ -112,6 +119,7 @@
           frames: { n: f.n, fps: f.avg ? r1(1000 / f.avg) : null, worstMs: r1(f.max) },
           longTasks: long.seen ? { count: long.count, maxMs: r1(long.maxMs) } : null,
           errors: errors.slice(),
+          events: events.map((e) => ({ ...e })),
         };
       },
     };
@@ -240,6 +248,7 @@
         const tag = p.me ? '*' : p.bot ? 'b' : p.connected ? ' ' : 'x';
         lines.push(`${tag} ${cut(p.name, 12).padEnd(12)} ${String(p.cards).padStart(2)}c ${String(p.total == null ? '-' : p.total).padStart(4)}`);
       }
+      for (const e of (r.events || []).slice(-3)) lines.push(`${e.ms} ${e.text}`);
       return lines;
     }
     return [];
