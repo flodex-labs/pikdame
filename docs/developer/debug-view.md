@@ -20,7 +20,7 @@ default. Numbers and pages live in `public/debug-view.js` (no DOM, the tests
 | Layout | Layout mode (portrait / landscape ≤ 540 px / desktop ≥ 1100 px), every viewport source (`innerHeight`, `visualViewport`, `100dvh`, `--appvh`, `#app`), safe areas, UI scale, theme, language |
 | Netz | Socket state, round trip (last / mean / max), age of the last message and state, state size, messages and bytes in and out, connects and drops, the reconnect step |
 | Render | Frames per second and the worst frame, duration of `render()` (last / mean / max), DOM nodes, long tasks and JS heap (Chromium only, else `n/a`), caught JS errors |
-| Spiel | Screen, session code, open sheets, phase, round, turn, who is on turn, piles, melds and every seat (`*` me, `b` bot, `x` disconnected) with cards and total |
+| Spiel | Screen, session code, open sheets, phase, round, turn, who is on turn, piles, melds and every seat (`*` me, `b` bot, `x` disconnected) with cards and total; then the last three events |
 
 Values repaint every 250 ms and within 80 ms of a state, a render or a resize.
 A line is at most `WIDTH` (33) characters; the panel has that fixed width so
@@ -28,8 +28,11 @@ live values never make it jump.
 
 ## What runs when
 
-- **Always:** message and byte counters, `render()` timing and the last ten
-  JS errors. They cost a few additions, and a report is useful without the
+- **Always:** message and byte counters, `render()` timing, the last ten
+  JS errors and the last twelve events (`events`: clock ms + a short line, e.g.
+  `boss intro close tap touch 812ms` - the boss entrance notes its opening and
+  why it closed: `timer`, `tap <pointer type>` (`synthetic` if the browser made
+  the click), `left table …`, `effects off`). They cost a few additions, and a report is useful without the
   view having been on before the problem showed.
 - **Only while the view is on:** the frame loop (fps), the long-task observer
   and a round-trip ping every 5 s. The ping is the watchdog's own

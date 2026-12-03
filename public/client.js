@@ -11235,6 +11235,7 @@
   const bossTable = bossApi
     ? bossApi.createTable({
       L, esc: escapeHtml, motion: () => towerMotionOk(), fx: () => bossFxOn, vibrate: (ms) => vibrate(ms),
+      note: (text) => debugNote('event', text),
       onIntroEnd: () => {
         try { maybeShowCutReveal(); } catch (e) { /* cosmetic */ }
         const held = toastAfterIntro;
@@ -11268,7 +11269,8 @@
   function leaveBossTable() {
     bossShown = false;
     bossTable.reset();
-    bossTable.closeIntro(true);
+    const st = lastState || {};
+    bossTable.closeIntro(true, `left table phase=${st.phase} boss=${!!st.bossFight} fx=${bossFxOn}`);
   }
   /** "Boss-Effekte": off, a boss floor starts without the entrance and hits only move the bars. */
   function setBossFx(on) {
@@ -11276,7 +11278,7 @@
     storageSet(BOSS_FX_KEY, on ? 'on' : 'off');
     const box = el('bossFxCheckbox');
     if (box) box.checked = on;
-    if (!on && bossTable) bossTable.closeIntro(true);
+    if (!on && bossTable) bossTable.closeIntro(true, 'effects off');
   }
   {
     const box = el('bossFxCheckbox'); // missing in a stale cached page: the setting just waits
@@ -13346,6 +13348,7 @@
         state: debugView ? debugView.summarizeState(lastState, playerId) : null,
       },
       errors: snap.errors || [],
+      events: snap.events || [],
     };
   }
   // The panel's markup is static (index.html); markup of an older page has none: nothing to wire.
