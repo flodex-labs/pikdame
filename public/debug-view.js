@@ -10,7 +10,7 @@
 }(typeof self !== 'undefined' ? self : this, () => {
   'use strict';
 
-  const PAGES = ['layout', 'net', 'render', 'game'];
+  const PAGES = ['layout', 'net', 'render', 'game', 'prefs'];
   const WIDTH = 33; // characters per panel line (#dbgBody in style.css): longer lines are cut
   const FRAME_GAP_MS = 1000; // a longer gap is a hidden tab, not a slow frame
   const ERRORS_KEPT = 10;
@@ -250,6 +250,16 @@
       }
       for (const e of (r.events || []).slice(-3)) lines.push(`${e.ms} ${e.text}`);
       return lines;
+    }
+    if (page === 'prefs') {
+      // Stored values as they are ('-' = never set, the default applies); reduced motion is the system's.
+      const s = r.settings || {};
+      const keys = Object.keys(s);
+      const lines = [];
+      for (let i = 0; i < keys.length; i += 2) {
+        lines.push(keys.slice(i, i + 2).map((k) => `${k}: ${s[k] == null ? '-' : s[k]}`.padEnd(16)).join(' ').trimEnd());
+      }
+      return lines.length ? lines : ['no settings'];
     }
     return [];
   }
