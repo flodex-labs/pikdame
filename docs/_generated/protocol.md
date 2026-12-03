@@ -4,7 +4,7 @@
 
 The client talks to the server over a single WebSocket. Every message is JSON
 with a `type` field. Both lists below are generated from the server's message
-handlers, so they always match the running code: **54** message
+handlers, so they always match the running code: **55** message
 types go up, **33** come down.
 
 ## Client → server
@@ -89,11 +89,12 @@ Allowed from any seat at any time during a match.
 | `exportLastGame` | Download the last finished game as JSON. |
 | `tutorialStep` | Tutorial tables only: a lesson was `shown` or `done` (`step`, a key from `game/TutorialSteps.js`), or the hints were switched `off` (ends the attempt as skipped). Only the seat's own progress, timed on the server clock, deduplicated and capped; never answered. Feeds `play_attempts` (admin "Festhänger"). |
 
-### Other {bdg-secondary}`2`
+### Other {bdg-secondary}`3`
 
 | `type` | Purpose |
 | --- | --- |
 | `checkPuzzleMeld` | _(see source)_ |
+| `roundBet` | _(see source)_ |
 | `setAllBotDifficulty` | Host only: set every bot (and bots added later) to one difficulty. Refused in the daily challenge. |
 
 ## Server → client
