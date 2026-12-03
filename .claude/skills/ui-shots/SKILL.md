@@ -222,7 +222,9 @@ node .claude/skills/ui-shots/scripts/ui-shots.js --out <dir> \
   first (its buttons are hidden there and the clicks used to time out).
 - **Boss floors:** a real fight from the engine, played to its end by the bots
   (`--floor 10|15|20`, default 10; `--seed N` another deal): `boss-intro` (the
-  entrance, frozen at `--film` ms, default 900), `boss-play` (`--turns N` of my
+  entrance, frozen at `--film` ms, default 3300: the full picture, in by 3.15 s;
+  a smaller value shows an earlier beat; it closes at 4.3 s, so a 2x desktop
+  shot may miss it), `boss-play` (`--turns N` of my
   turns), `boss-pop` (a chip tapped; `--tap '.bossTrait.curse'` or `.bossLife`
   another), `boss-hit` / `boss-strike` / `boss-claws` / `boss-curse` (that
   effect, frozen `--film` ms after its state; the boss's hit waits ~420 ms for

@@ -11586,12 +11586,18 @@
   function towerAtStart(st) {
     return st.phase === 'playing' && !st.turnIndexInRound && st.currentPlayerId === playerId && st.turnPhase === 'draw';
   }
+  let towerStartRetry = 0;
   /** Once per try (a new try is a new session): shown at its start, never after a resume mid-floor. */
   function updateTowerStart(f) {
     const st = lastState;
     const code = sessionCode || '';
     if (f && code && towerIntroHandled !== code && storageGet(TOWER_INTRO_KEY) !== code) {
       const fresh = towerAtStart(st);
+      // Under the studio intro the entrance (or start card) would run out unseen ("Nochmal" reloads the page).
+      if (fresh && document.getElementById('studioSplash')) {
+        if (!towerStartRetry) towerStartRetry = setTimeout(() => { towerStartRetry = 0; try { renderTowerTable(); } catch (e) { /* cosmetic */ } }, 500);
+        return;
+      }
       if (fresh || st.phase !== 'cutting') {
         towerIntroHandled = code;
         storageSet(TOWER_INTRO_KEY, code);

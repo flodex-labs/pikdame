@@ -73,7 +73,7 @@ passenden Skill festhalten, im selben PR, solange er offen ist.
    keine Endlos-Schleifen, nichts im Leerlauf oder verstecktem Tab, keine
    Layout-Lesungen in Schleifen; im PR `main` gegen Branch messen
    (CDP `Performance.getMetrics`: Layout-, Stil-, Skript-, Taskzeit).
-   Einzige Ausnahme: der Boss-Auftritt (< 2 s, vor der ersten Karte, Tipp
+   Einzige Ausnahme: der Boss-Auftritt (~4,5 s, vor der ersten Karte, Tipp
    überspringt). Was sonst zum Rundenstart erscheint (Abhebe-Einblendung,
    Rundenspruch), wartet auf ihn. Effekte am Tisch liegen unter jedem Dialog
    (`--z-table-fx`), nie wackelt der ganze Tisch.
@@ -256,7 +256,7 @@ Negativ-Effekt → nicht ausliefern, als „investigated, not shipped“ notiere
    CI `changelog-fragment` prüft beides. Nur Doku, Skills, Tests oder CI:
    kein Fragment. Hat sich main bewegt: erst mergen, dann pushen.
 3. Push → PR → CI → Squash-Merge (macht der Nutzer) → Branch löschen.
-   Release-PR, Tag, Release und GHCR-Image erzeugen die Workflows — nichts
+   Release-PR, Tag, Release und GHCR-Image erzeugen die Workflows (Release erst nach grünem CI auf main; der Release-PR überspringt schwere Jobs, `scope`) — nichts
    manuell. Abhängige Arbeit als Stack (Basis = Branch des Vorgängers),
    unabhängige PRs nie stapeln. Vor dem Merge muss der Branch auf main-Stand
    sein: ohne Konflikt per „Update branch“ (`update_pull_request_branch`).

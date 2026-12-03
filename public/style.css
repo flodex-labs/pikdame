@@ -7030,37 +7030,53 @@ label.prefRow, button.prefRow, .prefRow label { cursor: pointer; }
 @keyframes fxWisp { 0% { opacity: 0; transform: translateY(26px) scale(0.6); } 35% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-34px) scale(1.1); } }
 #hand .card.fxCursed { box-shadow: 0 0 0 2px #a67bff, 0 0 22px 6px rgba(140, 82, 255, 0.8); }
 
-/* --- The entrance: before the first card, under two seconds, a tap skips it. */
+/* --- The entrance: before the first card, about 4.5 s, a tap skips it. */
 /* On the toast layer and later in the DOM: the round's opening line waits behind it. */
-.bossIntro { position: fixed; inset: 0; z-index: var(--z-toast); display: grid; place-items: center; overflow: hidden; background: #07060a; color: #fff; cursor: pointer; animation: biIn 0.16s ease-out both; }
+/* Its beats: the card, name, rule, life against life; all in a second before INTRO_MS (boss-fight.js) ends. */
+.bossIntro {
+  --bi-card: 0.35s; --bi-name: 1.1s; --bi-line: 1.8s; --bi-vs: 2.45s; --bi-clash: 2.65s; --bi-cats: 2.8s;
+  position: fixed; inset: 0; z-index: var(--z-toast); display: grid; place-items: center; overflow: hidden; background: #07060a; color: #fff; cursor: pointer; animation: biIn 0.16s ease-out both;
+}
 .bossIntro.leave { animation: biOut 0.24s ease-in both; }
 .bossIntro.leaveFast { animation: biOut 0.14s ease-in both; }
 @keyframes biIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes biOut { from { opacity: 1; } to { opacity: 0; } }
-.biVortex { position: absolute; inset: 0; animation: biZoom 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.biVortex { position: absolute; inset: 0; animation: biZoom 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes biZoom { from { transform: scale(2.4) rotate(-80deg); opacity: 0; } to { transform: scale(1) rotate(0deg); opacity: 1; } }
+/* Two turns outlast the entrance: no endless loop. */
 .biRing {
   position: absolute; left: 50%; top: 50%; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
   border-radius: 50%; opacity: var(--o); filter: blur(1.5px); rotate: var(--r);
   background: conic-gradient(from 0deg, transparent 0 6%, #7a141c 10%, #ff5a5f 15%, #ffb07a 17%, transparent 22% 39%, #5b0f16 43%, #e5484d 48%, transparent 54% 72%, #7a141c 76%, #ff7a5c 81%, transparent 86%);
   -webkit-mask: radial-gradient(circle, transparent 0 62%, #000 66% 96%, transparent 100%); mask: radial-gradient(circle, transparent 0 62%, #000 66% 96%, transparent 100%);
-  animation: biSpin 2.4s linear infinite;
+  animation: biSpin 2.4s linear 2;
 }
 @keyframes biSpin { to { transform: rotate(calc(var(--t) * 360deg)); } }
 .biHole { position: absolute; left: 50%; top: 50%; width: 130vmin; height: 130vmin; margin: -65vmin 0 0 -65vmin; border-radius: 50%; background: radial-gradient(circle, rgba(7, 6, 10, 0.97) 0 30%, rgba(7, 6, 10, 0.6) 46%, transparent 70%); }
-.biRim { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px rgba(229, 72, 77, 0.9), inset 0 0 70px 14px rgba(229, 72, 77, 0.55); animation: biPulse 0.55s ease-in-out infinite alternate; }
+/* The alarm pulses while the boss arrives (5 x 0.55 s), then holds still for the reading. */
+.biRim { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 3px rgba(229, 72, 77, 0.9), inset 0 0 70px 14px rgba(229, 72, 77, 0.55); animation: biPulse 0.55s ease-in-out 5 alternate both; }
 @keyframes biPulse { from { opacity: 0.35; } to { opacity: 1; } }
-.biAlert { position: absolute; top: calc(var(--safe-top, 0px) + 9vh); left: 0; right: 0; margin: 0; text-align: center; font: 900 var(--fs-lead)/1 var(--font-display); letter-spacing: 0.42em; color: var(--boss-hi); text-shadow: 0 0 18px var(--boss); animation: biPulse 0.55s ease-in-out infinite alternate; }
+.biAlert { position: absolute; top: calc(var(--safe-top, 0px) + 9vh); left: 0; right: 0; margin: 0; text-align: center; font: 900 var(--fs-lead)/1 var(--font-display); letter-spacing: 0.42em; color: var(--boss-hi); text-shadow: 0 0 18px var(--boss); animation: biPulse 0.55s ease-in-out 5 alternate both; }
 .biAlert span { margin-right: -0.42em; }
 .biAlert::before, .biAlert::after { content: ''; display: inline-block; width: 46px; height: 2px; margin: 0 14px; vertical-align: middle; background: linear-gradient(90deg, transparent, var(--boss)); }
 .biAlert::after { transform: scaleX(-1); }
 .biStage { position: relative; display: grid; justify-items: center; gap: 16px; padding: 0 24px; text-align: center; }
-.bossIntro .bossPortrait { width: 150px; height: 204px; border-radius: var(--r-md); border-width: 2.5px; box-shadow: inset 0 0 0 6px rgba(217, 184, 106, 0.18), 0 0 60px rgba(229, 72, 77, 0.75), 0 18px 40px #000; animation: biCard 0.75s cubic-bezier(0.2, 0.8, 0.25, 1) 0.1s both; }
+.bossIntro .bossPortrait { width: 150px; height: 204px; border-radius: var(--r-md); border-width: 2.5px; box-shadow: inset 0 0 0 6px rgba(217, 184, 106, 0.18), 0 0 60px rgba(229, 72, 77, 0.75), 0 18px 40px #000; animation: biCard 0.85s cubic-bezier(0.2, 0.8, 0.25, 1) var(--bi-card) both; }
 .bossIntro .bossPortrait .bpRank { left: 11px; top: 9px; font-size: var(--fs-lead); }
 /* The card turns in once around its own axis, out of the vortex. */
 @keyframes biCard { 0% { opacity: 0; transform: perspective(700px) scale(0.2) rotateY(-540deg); } 20% { opacity: 1; } 100% { opacity: 1; transform: perspective(700px) scale(1) rotateY(0deg); } }
-.biText { display: grid; justify-items: center; gap: 8px; animation: biRise 0.35s ease-out 0.45s both; }
+.biText { display: grid; justify-items: center; gap: 8px; }
+.biFloor, .bossIntro h2 { animation: biRise 0.4s ease-out var(--bi-name) both; }
+.biLine { animation: biRise 0.4s ease-out var(--bi-line) both; }
+/* Life against life: both lives close in from the sides, "gegen" lands between them. */
+.biVs .biMe { animation: biFromL 0.35s ease-out var(--bi-vs) both; }
+.biVs .biBoss { animation: biFromR 0.35s ease-out var(--bi-vs) both; }
+.biVs em { animation: biClash 0.3s ease-out var(--bi-clash) both; }
+.biVs .biCats { animation: biFromR 0.35s ease-out var(--bi-cats) both; }
 @keyframes biRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes biFromL { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+@keyframes biFromR { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes biClash { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
 .biFloor { margin: 0; font: 700 var(--fs-micro)/1 var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: #f2a6a9; }
 .bossIntro h2 { margin: 0; font: 900 var(--fs-display)/1.05 var(--font-display); text-shadow: 0 0 22px rgba(229, 72, 77, 0.9), 0 3px 0 #000; }
 .biLine { margin: 0; max-width: 300px; font: 700 var(--fs-body)/1.35 var(--font); color: #f1cfd0; }
@@ -7072,9 +7088,9 @@ label.prefRow, button.prefRow, .prefRow label { cursor: pointer; }
 .biVs .biBoss .icon { color: var(--boss-hi); }
 .biVs .biCats .icon { color: var(--boss-gold); fill: none; }
 .biSkip { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 5vh); left: 0; right: 0; margin: 0; text-align: center; font: 600 var(--fs-hint)/1 var(--font); color: rgba(255, 255, 255, 0.6); }
-/* Reduced motion: no vortex, nothing pulses; the picture stands and fades. */
+/* Reduced motion: no vortex, nothing pulses; the whole picture stands at once and fades. */
 .bossIntro.still .biRim, .bossIntro.still .biAlert { animation: none; }
-.bossIntro.still .bossPortrait, .bossIntro.still .biText { animation: none; }
+.bossIntro.still :is(.bossPortrait, .biFloor, h2, .biLine, .biVs > *) { animation: none; }
 
 /* --- Result sheet: the two lives are the result, the points list means nothing here. */
 .resultPane.bossPane > :is(.resultWinner:not(.resultWinnerGame), .resultSort, .resultList, .scoreChart, .matchMoments) { display: none; }
@@ -7102,7 +7118,7 @@ label.prefRow, button.prefRow, .prefRow label { cursor: pointer; }
 .khMod.boss .icon { width: 13px; height: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bossPanel.rage::before, .bossPanel.rage .bossPortrait, .biRing, .biVortex, .biRim, .biAlert, .bossIntro .bossPortrait, .biText { animation: none; }
+  .bossPanel.rage::before, .bossPanel.rage .bossPortrait, .biRing, .biVortex, .biRim, .biAlert, .bossIntro :is(.bossPortrait, .biFloor, h2, .biLine, .biVs > *) { animation: none; }
   .bossPanel { transition: none; }
   .hpBar .hpFill, .hpBar .hpLost { transition: none; }
   .fxNum { animation: fxNumStill 1.1s linear both; }

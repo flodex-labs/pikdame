@@ -1,6 +1,6 @@
 name: Release
 
-# On every push to main: if the version in package.json has no git tag yet,
+# After CI succeeded on a push to main: if the version in package.json has no git tag yet,
 # the workflow automatically creates:
 # 1. Git tag vX.Y.Z + GitHub release (notes = matching CHANGELOG section)
 # 2. Docker image on GHCR: ghcr.io/<owner>/<repo>:latest + :vX.Y.Z
@@ -9,8 +9,13 @@ name: Release
 # Prod's reverse proxy is the shared Caddy stack (docs/admin/shared-caddy.md);
 # only beta still builds a Caddy image (beta.yml).
 
+# Runs only after CI is green for that commit: a red main never tags or builds.
+# workflow_run has no sha of its own (github.sha = latest main), so every step
+# uses RELEASE_SHA, the commit CI actually tested.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
 # One run at a time: two merges seconds apart both saw "no tag yet" and the second
@@ -23,8 +28,12 @@ permissions:
   contents: write # create tag + release
   packages: write # GHCR push
 
+env:
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+
 jobs:
   meta:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -32,6 +41,8 @@ jobs:
       is_new: ${{ steps.v.outputs.is_new }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
       - id: v
         name: Read version + check whether the tag already exists
         run: |
@@ -52,6 +63,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
       - name: Extract release notes from CHANGELOG.md
         run: |
           VERSION="${{ needs.meta.outputs.version }}"
@@ -73,7 +86,7 @@ jobs:
           gh release create "v$VERSION" \
             --title "Pik Dame v$VERSION" \
             --notes-file release-notes.md \
-            --target "${{ github.sha }}"
+            --target "$RELEASE_SHA"
 
   helm-chart:
     needs: [meta, release]
@@ -82,6 +95,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
       - name: Package chart (version = app version)
         run: |
           VERSION="${{ needs.meta.outputs.version }}"
@@ -112,6 +127,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: GHCR login
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -130,7 +147,7 @@ jobs:
           # OCI labels: make version + commit traceable on the registry
           labels: |
             org.opencontainers.image.version=${{ needs.meta.outputs.version }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
           # Supply chain: SLSA provenance and an SBOM travel with the image.
           provenance: mode=max
           sbom: true
@@ -202,4 +219,5 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       version: ${{ needs.meta.outputs.version }}
+      sha: ${{ github.event.workflow_run.head_sha }}
     secrets: inherit
