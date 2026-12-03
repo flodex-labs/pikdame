@@ -79,6 +79,7 @@ exclude_patterns = [
     ".DS_Store",
     "_generated/*",
     ".venv",
+    "superpowers",
 ]
 
 # -- HTML -------------------------------------------------------------------
