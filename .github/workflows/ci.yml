@@ -66,9 +66,14 @@ jobs:
   # The bot's release PR only moves the version, CHANGELOG.md and deletes
   # fragments: nothing a heavy job could catch. Decided from the real diff, not
   # the branch name, so a hand-edited release PR with code is still tested.
+  # Its squash commit on main is skipped the same way, but only once CI on the
+  # parent commit is green (a red main must not release via a version bump).
   scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25 # up to 15 min waiting for the parent's CI
+    permissions:
+      contents: read
+      actions: read # gh run list for the parent commit
     outputs:
       release_only: ${{ steps.s.outputs.release_only }}
     steps:
@@ -78,8 +83,14 @@ jobs:
       - name: Is this a version-bump-only PR?
         id: s
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "release_only=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          node scripts/release-only-diff.js HEAD^1 HEAD | tee -a "$GITHUB_OUTPUT"
+          case "${{ github.event_name }}" in
+            pull_request) node scripts/release-only-diff.js HEAD^1 HEAD | tee -a "$GITHUB_OUTPUT" ;;
+            push) node scripts/release-only-diff.js HEAD^1 HEAD --parent-ci | tee -a "$GITHUB_OUTPUT" ;;
+            *) echo "release_only=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
   test:
     needs: scope
@@ -283,7 +294,7 @@ jobs:
           retention-days: 1
 
   docker-security:
-    needs: image # skipped with it on a release-only PR
+    needs: image # skipped with it on a release-only commit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -335,7 +346,7 @@ jobs:
           [ "$COUNT" = "0" ]
 
   docker-smoke:
-    needs: image # skipped with it on a release-only PR
+    needs: image # skipped with it on a release-only commit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -468,7 +479,7 @@ jobs:
   # The ONE required status check: branch protection names only this job, so a
   # new or renamed job never needs a settings change. Skipped jobs count as
   # passed only where expected: changelog-fragment outside pull requests, the
-  # heavy jobs on a release-only PR (scope).
+  # heavy jobs on a release-only commit (scope).
   ci-ok:
     # always(), not !cancelled(): GitHub counts a SKIPPED required check as
     # passed, so a cancelled run must fail here instead of skipping. The red
@@ -484,7 +495,7 @@ jobs:
           RELEASE_ONLY: ${{ needs.scope.outputs.release_only }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          # scope itself must succeed; "skipped" is fine for the heavy jobs only on a release-only PR.
+          # scope itself must succeed; "skipped" is fine for the heavy jobs only on a release-only commit.
           echo "$NEEDS" | jq -e --arg ro "$RELEASE_ONLY" '
             ["test","tower-proofs","tower-generate","image","docker-security","docker-smoke"] as $heavy
             | to_entries | all(.[];
