@@ -132,13 +132,13 @@ html_theme_options = {
     "sidebar_hide_name": False,
     "navigation_with_keys": False,  # arrows belong to the Konami code
     "top_of_page_buttons": ["view", "edit"],
-    "source_repository": "https://github.com/floriandeutsch89/pikdame-local/",
+    "source_repository": "https://github.com/floriandeutsch89/pikdame/",
     "source_branch": "main",
     "source_directory": "docs/",
     "footer_icons": [
         {
             "name": "GitHub",
-            "url": "https://github.com/floriandeutsch89/pikdame-local",
+            "url": "https://github.com/floriandeutsch89/pikdame",
             "class": "",
             "html": (
                 '<svg stroke="currentColor" fill="currentColor" viewBox="0 0 16 16">'
@@ -157,7 +157,7 @@ html_theme_options = {
 if _sha:
     html_theme_options["footer_icons"].append({
         "name": f"Built from commit {_sha}",
-        "url": f"https://github.com/floriandeutsch89/pikdame-local/commit/{_sha}",
+        "url": f"https://github.com/floriandeutsch89/pikdame/commit/{_sha}",
         "class": "pd-build",
         "html": f"<code>{_sha[:7]}</code>",
     })

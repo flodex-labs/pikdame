@@ -79,7 +79,7 @@ kubectl apply -f k8s/ingress.yaml   # adjust the host first
 ```
 
 Pin the image to a fixed version in production
-(`ghcr.io/floriandeutsch89/pikdame-local:vX.Y.Z`); a rollback is then a
+(`ghcr.io/floriandeutsch89/pikdame:vX.Y.Z`); a rollback is then a
 `kubectl set image` to the previous tag.
 
 ## Secrets (SMTP, base URL)

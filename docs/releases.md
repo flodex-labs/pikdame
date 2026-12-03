@@ -20,26 +20,26 @@ flowchart TB
   DM --> Y["deploy<br/>SSH to the host, pull, up -d"]
 ```
 
-**➡️ [All releases on GitHub](https://github.com/floriandeutsch89/pikdame-local/releases)**
+**➡️ [All releases on GitHub](https://github.com/floriandeutsch89/pikdame/releases)**
 
 One container image is published to the GitHub Container Registry on every
 release, for **amd64 and arm64** (so a Raspberry Pi with a 64-bit OS works too):
 
 ```bash
-docker pull ghcr.io/floriandeutsch89/pikdame-local:latest
+docker pull ghcr.io/floriandeutsch89/pikdame:latest
 ```
 
 Every release image carries an SBOM and SLSA build provenance, and a signed
 attestation says which workflow run built it:
 
 ```bash
-gh attestation verify oci://ghcr.io/floriandeutsch89/pikdame-local:latest \
-  --repo floriandeutsch89/pikdame-local
+gh attestation verify oci://ghcr.io/floriandeutsch89/pikdame:latest \
+  --repo floriandeutsch89/pikdame
 ```
 
 It has the trained ONNX bots built in; `PIKDAME_ONNX=0` switches to the
 heuristic bots — see {doc}`admin/onnx`. Up to v2.42.0 there was a second image,
-`pikdame-local-onnx`; it is no longer published, switch back to `pikdame-local`.
+`pikdame-local-onnx`; it is no longer published, switch back to `pikdame` (formerly `pikdame-local`).
 
 ## Milestones
 
@@ -72,7 +72,7 @@ entries make a patch, anything else a minor, and a major needs an explicit
 The complete, human-readable changelog is kept in the repository — in German,
 since it is written for the people who actually play the game:
 
-**➡️ [CHANGELOG.md](https://github.com/floriandeutsch89/pikdame-local/blob/main/CHANGELOG.md)**
+**➡️ [CHANGELOG.md](https://github.com/floriandeutsch89/pikdame/blob/main/CHANGELOG.md)**
 
 ## Upgrading
 

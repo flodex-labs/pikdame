@@ -9,7 +9,7 @@ name: pikdame-beta
 
 services:
   pikdame-beta:
-    image: ghcr.io/floriandeutsch89/pikdame-local:beta
+    image: ghcr.io/floriandeutsch89/pikdame:beta
     container_name: pikdame-beta
     restart: unless-stopped
     stop_grace_period: 30s

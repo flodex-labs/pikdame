@@ -31,7 +31,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: pikdame
-          image: ghcr.io/floriandeutsch89/pikdame-local:latest # pin :vX.Y.Z in production
+          image: ghcr.io/floriandeutsch89/pikdame:latest # pin :vX.Y.Z in production
           ports:
             - containerPort: 8080
               name: http

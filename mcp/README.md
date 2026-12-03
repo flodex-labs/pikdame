@@ -19,7 +19,7 @@ npm ci
 Claude Code:
 
 ```bash
-claude mcp add pikdame -e PIKDAME_PLAYER_NAME=Claude -- node /absolute/path/to/pikdame-local/mcp/server.js
+claude mcp add pikdame -e PIKDAME_PLAYER_NAME=Claude -- node /absolute/path/to/pikdame/mcp/server.js
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -29,7 +29,7 @@ Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "pikdame": {
       "command": "node",
-      "args": ["/absolute/path/to/pikdame-local/mcp/server.js"],
+      "args": ["/absolute/path/to/pikdame/mcp/server.js"],
       "env": { "PIKDAME_PLAYER_NAME": "Claude" }
     }
   }

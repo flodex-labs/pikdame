@@ -24,7 +24,7 @@
 
 services:
   pikdame:
-    image: ghcr.io/floriandeutsch89/pikdame-local:latest # pin :vX.Y.Z in production
+    image: ghcr.io/floriandeutsch89/pikdame:latest # pin :vX.Y.Z in production
     # --- Bots ------------------------------------------------------------------
     # The trained ONNX policies are built into the image and active by default
     # (PIKDAME_ONNX=1); heuristic bots: add `- PIKDAME_ONNX=0` to `environment`.

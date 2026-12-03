@@ -7,7 +7,7 @@ needed: the labelled pull request *is* the beta. Adding the label rolls the
 current commit out at once; pull requests without it build nothing.
 
 1. The **Beta** workflow builds the app image from the pull request's head
-   commit (amd64 only) and pushes it to GHCR as `pikdame-local:beta`.
+   commit (amd64 only) and pushes it to GHCR as `pikdame:beta`.
 2. It logs in to the **beta host**, a server of its own, with a deploy key
    that can only run `pikdame-deploy beta`.
 3. The server pulls and restarts `docker-compose.beta.yml`. It then checks that
@@ -67,7 +67,7 @@ names:
 docker network create --internal caddy_beta_play_pikdame
 # /opt/docker/caddy/compose.yaml: caddy_beta_play_pikdame: {} under the caddy service's networks,
 #                                 caddy_beta_play_pikdame: { external: true } under the top-level networks
-curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/docker/shared-caddy/beta.play.pikdame.caddy \
+curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/docker/shared-caddy/beta.play.pikdame.caddy \
   -o /opt/docker/caddy/config/sites/beta.play.pikdame.caddy
 chmod 0644 /opt/docker/caddy/config/sites/beta.play.pikdame.caddy
 cd /opt/docker/caddy && docker compose up -d caddy   # recreate: a new network needs more than a reload
@@ -98,7 +98,7 @@ federation): no Tailscale secret is stored in GitHub.
    Leave the policy's `ssh` section alone: the deploy uses OpenSSH with the
    forced command, not Tailscale SSH.
 2. **Trust credential** (Settings → Trust credentials → OpenID Connect): issuer
-   GitHub, subject `repo:floriandeutsch89/pikdame-local:environment:beta`,
+   GitHub, subject `repo:floriandeutsch89/pikdame:environment:beta`,
    scope `auth_keys` (write), tag `tag:ci`.
 3. **Variables in the `beta` environment** (not secrets, neither is sensitive):
    `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE` from that credential.
@@ -111,7 +111,7 @@ The step pings `BETA_HOST` until the new node is visible (up to 3 minutes).
 
 ```bash
 mkdir -p /opt/docker/beta.play.pikdame.online/secrets && cd /opt/docker/beta.play.pikdame.online
-BASE=https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/docker
+BASE=https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/docker
 curl -fsSL "$BASE/docker-compose.beta.yml" -o docker-compose.beta.yml
 curl -fsSL "$BASE/.env.beta.example" -o .env
 chmod 600 .env

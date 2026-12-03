@@ -6,6 +6,6 @@ type: application
 # workflow (both set to the package.json version).
 version: 0.0.0
 appVersion: "0.0.0"
-home: https://github.com/floriandeutsch89/pikdame-local
+home: https://github.com/floriandeutsch89/pikdame
 sources:
-  - https://github.com/floriandeutsch89/pikdame-local
+  - https://github.com/floriandeutsch89/pikdame
