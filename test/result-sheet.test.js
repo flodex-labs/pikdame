@@ -459,3 +459,15 @@ test('"Meine Partien": summary, place badge, opponents with bot level, tap opens
   assert.equal(box.querySelectorAll('.histStandings li').length, 2);
   assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
 });
+
+test('round sheet on a public server: no XP promised for a hit', async (t) => {
+  const { window, errors, ws } = boot();
+  t.after(() => window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  ws()._emit('message', { data: JSON.stringify({ type: 'profiles', players: [], publicMode: true }) });
+  showSheet(ws(), betState());
+  const mine = rowOf(window.document, 'Flo').querySelector('.resultBet');
+  assert.ok(mine.classList.contains('hit'));
+  assert.equal(mine.querySelector('.resultBetXp'), null, 'public mode books no XP');
+  assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+});

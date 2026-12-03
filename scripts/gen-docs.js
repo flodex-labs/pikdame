@@ -156,7 +156,7 @@ const MSG_GROUPS = [
   ['Your turn', 'The moves. The server rejects every one of them with a reason when it is not your turn or the rules say no.',
     ['performCut', 'drawFromPile', 'drawFromDiscard', 'layoutMeld', 'layOff', 'layOffMulti', 'swapJoker', 'undoMeld', 'undoPileTake', 'discard']],
   ['Table talk and votes', 'Allowed from any seat at any time during a match.',
-    ['emote', 'togglePause', 'forfeitRound', 'nextRound', 'rematch', 'exportLastGame', 'tutorialStep']],
+    ['emote', 'togglePause', 'forfeitRound', 'nextRound', 'rematch', 'exportLastGame', 'tutorialStep', 'roundBet']],
 ];
 
 const MSG_NOTES = {
@@ -166,6 +166,7 @@ const MSG_NOTES = {
   getGameHistory: 'The finished matches of a player name ("Meine Partien").',
   setFavoriteBadges: 'Pin up to three badges to the identity chip.',
   setCelebration: 'Pick the victory celebration the whole table sees when you win (an id from `game/Celebrations.js`; signed-in owner of the name, unlocked by level).',
+  roundBet: 'Round bet ("Rundenwette"): `target` is a seat id or `nobody`, the seat expected to end the round holding the Queen of Spades. A human seat may change it until its first draw of the round; only the bettor sees it (`state.bet`) until the round sheet shows all of them (`lastRoundBets`). Off in solo and team modes.',
   getPuzzle: 'Today\'s daily puzzle (same for everyone, derived from the game day).',
   solvePuzzle: 'Submit a puzzle answer; the server grades it and returns the solution. With the owner\'s login token, the day\'s first solve also counts for the account and its season.',
   revealPuzzle: 'Give up on the puzzle and see the solution (no points).',
@@ -509,6 +510,7 @@ bilingual tables. Ids are stable, names may change.
 | Finishing a match (won or lost) | **${P.XP_BASE}** |
 | Winning it (in "2 gegen 2" a team win, for both teammates) | **+${P.XP_WIN}** |
 | Final score (always the player's own total, also in a team) | **+1 per ${perPoints} points** (never negative) |
+| Each correct round bet ("Rundenwette") of the match | **+${P.XP_BET_HIT}** |
 | Solving the daily puzzle (once a day, no game counted) | **+${XP_FOR_SOLVED}** |
 | First star of a Kartenhaus floor (once per floor and month, no game counted) | **+${P.XP_TOWER_FIRST_STAR}** |
 | Crowning the Kartenhaus (all 20 floors of a month starred, once per month) | **+${P.XP_TOWER_CROWN}** |

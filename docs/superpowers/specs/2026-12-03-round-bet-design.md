@@ -1,6 +1,6 @@
 # Round bet ("Rundenwette") - design
 
-Status: draft for approval, 2026-12-03. Mockup: `D3-wette-*.png` (scratchpad, not in the repo).
+Status: approved and implemented, 2026-12-03 (branch `feat/round-bet`). Mockup: `D3-wette-*.png` (scratchpad, not in the repo).
 
 ## Intent
 

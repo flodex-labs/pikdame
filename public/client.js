@@ -1509,7 +1509,7 @@
           : L(`tippte auf ${betSeatName(bet.target)}`, `bet on ${betSeatName(bet.target)}`);
     // Check or cross carries hit and miss, the colour only repeats it; the hidden word says it to a screen reader.
     const said = bet.hit ? L('Richtig:', 'Correct:') : L('Daneben:', 'Missed:');
-    const xp = bet.hit && p.id === playerId ? `<b class="resultBetXp">+${XP_RULES.betHit}${NBSP}${L('EP', 'XP')}</b>` : '';
+    const xp = bet.hit && p.id === playerId && !publicMode ? `<b class="resultBetXp">+${XP_RULES.betHit}${NBSP}${L('EP', 'XP')}</b>` : '';
     return `<div class="resultBet ${bet.hit ? 'hit' : 'miss'}">${iconHtml(bet.hit ? 'check' : 'close')}`
       + `<span class="visuallyHidden">${said}</span><span class="resultBetText">${escapeHtml(text)}</span>${xp}</div>`;
   }
@@ -1539,10 +1539,20 @@
         + `<p class="betEye">${escapeHtml(eye)}</p>`
         + `<h3 id="betAsk" class="betAsk">${escapeHtml(L('Wer wird mit der Pik Dame erwischt?', 'Who gets caught with the Queen of Spades?'))}</h3>`
         + `<div class="betChoices" role="group" aria-labelledby="betAsk">${seats.map((p) => choice(p.id, avatarFor(p.name, p.isBot))).join('')}${choice('nobody', '')}</div>`
-        + `<p class="betNote">${escapeHtml(L(`Richtig getippt: +${XP_RULES.betHit} EP. Der Tipp bleibt bis zum Rundenende geheim.`, `A correct guess: +${XP_RULES.betHit} XP. Your bet stays secret until the round ends.`))}</p>`;
+        + `<p class="betNote">${escapeHtml(publicMode ? L('Der Tipp bleibt bis zum Rundenende geheim.', 'Your bet stays secret until the round ends.')
+          : L(`Richtig getippt: +${XP_RULES.betHit} EP. Der Tipp bleibt bis zum Rundenende geheim.`, `A correct guess: +${XP_RULES.betHit} XP. Your bet stays secret until the round ends.`))}</p>`;
     }
     card.addEventListener('click', onBetCardClick);
     return card;
+  }
+  /** The rebuilt card's button that matches the focused one of the old card, or null (no layout read). */
+  function betFocusFinder() {
+    const was = document.activeElement;
+    const btn = was && was.closest ? was.closest('#betCard button') : null;
+    if (!btn) return null;
+    const target = btn.dataset.target;
+    const cls = ['betChoice', 'betClose', 'betFold'].find((c) => btn.classList.contains(c));
+    return (card) => [...card.querySelectorAll(`.${cls}`)].find((b) => target === undefined || b.dataset.target === target) || null;
   }
   function onBetCardClick(ev) {
     const btn = ev.target.closest('button');
@@ -3239,10 +3249,15 @@
 
     // Auslagen
     const meldsDiv = el('melds');
+    // The card is rebuilt while other seats move: a keyboard or VoiceOver user keeps their place in it.
+    let betRefocus = null;
+    try { betRefocus = betFocusFinder(); } catch (e) { /* cosmetic */ }
     meldsDiv.innerHTML = '';
     try {
       const betCard = betCardNode();
       if (betCard) meldsDiv.appendChild(betCard);
+      const again = betCard && betRefocus && betRefocus(betCard);
+      if (again) again.focus({ preventScroll: true });
     } catch (e) { /* the bet is a bonus, the melds are not */ }
     // Für die Anlege-Hinweise: die aktuell einzeln ausgewählte Handkarte
     const meForHints = lastState.players.find((p) => p.id === playerId);
@@ -10579,7 +10594,7 @@
     btn.setAttribute('aria-label', label);
   }
 
-  // Mirrors game/Progression.js (XP_BASE, XP_WIN, XP_PER_POINT) - display only.
+  // Mirrors game/Progression.js (XP_BASE, XP_WIN, XP_PER_POINT, XP_BET_HIT) - display only.
   const XP_RULES = { base: 10, win: 50, perPoints: 10, towerFirstStar: 10, towerCrown: 50, betHit: 10 };
   function renderProgressSheet() {
     const box = el('progressContent');

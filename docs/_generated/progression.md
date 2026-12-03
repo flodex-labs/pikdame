@@ -13,6 +13,7 @@ bilingual tables. Ids are stable, names may change.
 | Finishing a match (won or lost) | **10** |
 | Winning it (in "2 gegen 2" a team win, for both teammates) | **+50** |
 | Final score (always the player's own total, also in a team) | **+1 per 10 points** (never negative) |
+| Each correct round bet ("Rundenwette") of the match | **+10** |
 | Solving the daily puzzle (once a day, no game counted) | **+30** |
 | First star of a Kartenhaus floor (once per floor and month, no game counted) | **+10** |
 | Crowning the Kartenhaus (all 20 floors of a month starred, once per month) | **+50** |

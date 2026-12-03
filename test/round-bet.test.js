@@ -232,3 +232,46 @@ test('snapshot roundtrip', () => {
   r.destroy(); // restore re-arms takeover clocks
 });
 
+
+test('a guess changes no other viewer\'s state (differential)', () => {
+  const g = table();
+  const viewers = ['p2', bot(g).id, undefined, 'ghost'];
+  const before = viewers.map((v) => JSON.stringify(g.publicState(v)));
+  assert.strictEqual(g.placeBet('p1', 'p2'), true);
+  viewers.forEach((v, i) => assert.strictEqual(JSON.stringify(g.publicState(v)), before[i], `viewer ${v}`));
+});
+
+test('a newcomer who takes over a seat mid-round starts without its guess', () => {
+  const g = table();
+  assert.strictEqual(g.placeBet('p2', 'p1'), true);
+  seat(g, 'p2').leftGame = true;
+  const taken = g.addOrReconnectPlayer('p9', 'Neu');
+  assert.strictEqual(taken.id, 'p2', 'the seat that was given up');
+  assert.strictEqual(taken.bet, null);
+  assert.strictEqual(taken.betClosed, false, 'the window state stays with the seat');
+  assert.deepStrictEqual(wire(g, 'p2').bet, { open: true, target: null });
+  g.finishRound(bot(g).id);
+  assert.ok(!wire(g, 'p1').lastRoundBets.some((b) => b.playerId === 'p2'), 'no "Neu tippte auf ..." line');
+});
+
+test('a snapshot from before the round bet keeps the window shut; a fresh one keeps it open', () => {
+  const g = table();
+  const old = JSON.parse(JSON.stringify(g.serialize()));
+  for (const p of old.players) { delete p.bet; delete p.betClosed; }
+  delete old.betHits;
+  delete old.lastRoundBets;
+  const r = new GameManager(() => {});
+  r.maybeRunBotTurn = () => {};
+  r.deserialize(JSON.parse(JSON.stringify(old)));
+  assert.deepStrictEqual(wire(r, 'p1').bet, { open: false, target: null });
+  assert.strictEqual(r.placeBet('p1', 'p2'), false);
+  r.destroy();
+
+  const fresh = new GameManager(() => {});
+  fresh.maybeRunBotTurn = () => {};
+  fresh.deserialize(JSON.parse(JSON.stringify(g.serialize())));
+  assert.deepStrictEqual(wire(fresh, 'p1').bet, { open: true, target: null });
+  assert.strictEqual(fresh.placeBet('p1', 'p2'), true);
+  fresh.destroy();
+  g.destroy();
+});

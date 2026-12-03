@@ -226,6 +226,7 @@ class GameManager {
     delete seat.disconnectedAt;
     delete seat.celebration; // the newcomer's own one is set by the server right after
     delete seat.pet; // ... and so is the pet
+    seat.bet = null; // the guess was the previous holder's; betClosed stays with the seat
     for (const f of SEAT_CONTROL_FIELDS) delete seat[f];
     this.totals[seat.id] = this.totals[seat.id] || 0;
     if (!this.hostId) this.hostId = seat.id;
@@ -3058,6 +3059,8 @@ class GameManager {
     for (const p of this.players || []) {
       if (!p.isBot && !p.leftGame) this._scheduleTakeover(p.id);
     }
+    // A snapshot from before the round bet: no window may open mid-round at deploy.
+    for (const p of this.players || []) if (p.betClosed === undefined) p.betClosed = true;
     this._armTurnTimer(); // fresh deadline for a restored running turn
     // Neustart mitten im Abheben: Nach dem Restore gelten alle Spieler als
     // getrennt - niemand könnte die Stelle wählen. Automatisch abheben, damit

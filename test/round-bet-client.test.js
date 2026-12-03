@@ -330,3 +330,35 @@ test('the card is glass of the theme, its targets reach the tap floor, nothing o
   assert.match(land, /#betCard\.folded \{ justify-content: flex-start; \}/, 'folded: left of the toast in the middle');
   assert.match(land, /#betCard ~ \.meldsEmptyState \{ display: none; \}/);
 });
+
+test('focus on a choice survives an incoming state, focus elsewhere is not taken', (t) => {
+  const c = boot();
+  t.after(() => c.window.close());
+  const st = roundStart({ bet: OPEN });
+  c.msg({ type: 'state', state: st });
+  const target = c.choices()[1].dataset.target;
+  c.choices()[1].focus();
+  c.msg({ type: 'state', state: { ...st, log: [...(st.log || []), 'another seat moved'] } });
+  const now = c.doc.activeElement;
+  assert.ok(now && now.closest('#betCard'), 'focus stays inside the card');
+  assert.strictEqual(now.dataset.target, target);
+  // The close button keeps its focus too.
+  c.card().querySelector('.betClose').focus();
+  c.msg({ type: 'state', state: st });
+  assert.ok(c.doc.activeElement.classList.contains('betClose'));
+  // Focus outside the card stays where it was.
+  const outside = c.doc.getElementById('statsBtn') || c.doc.querySelector('button:not(#betCard button)');
+  outside.focus();
+  c.msg({ type: 'state', state: st });
+  assert.strictEqual(c.doc.activeElement, outside);
+  assert.deepStrictEqual(c.errors, []);
+});
+
+test('a public server promises no XP on the card', (t) => {
+  const c = boot();
+  t.after(() => c.window.close());
+  c.msg({ type: 'profiles', players: [], publicMode: true });
+  c.msg({ type: 'state', state: roundStart({ bet: OPEN }) });
+  assert.strictEqual(text(c.card().querySelector('.betNote')), 'Der Tipp bleibt bis zum Rundenende geheim.');
+  assert.deepStrictEqual(c.errors, []);
+});
