@@ -4979,12 +4979,17 @@
       el('nameInput').value = myName;
     }
     renderIdentity();
-    if (changed) { try { requestYearReview(); } catch (e) { /* cosmetic */ } }
-    // The new name's profile may not be on the board the server sent (a reconnect asks anyway).
-    if (changed && !publicMode && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'listProfiles', name: myName }));
-    if (changed) maybeClaimBadges(); // the new name's waiting cards
+    if (changed) refreshForName();
+  }
+  /** Everything kept per name (profile, level, challenge, Kartenhaus, cards) asked again for `myName`. */
+  function refreshForName() {
+    try { requestYearReview(); } catch (e) { /* cosmetic */ }
+    // The new name's profile may not be on the board the server sent (a reconnect asks anyway);
+    // its answer also fetches the day's challenge for the new name.
+    if (!publicMode && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'listProfiles', name: myName }));
+    maybeClaimBadges(); // the new name's waiting cards
     // Kartenhaus progress is per name: clear the old name's tile until the new data arrives.
-    if (changed && !publicMode) { try { requestTower(); renderTowerTile(); } catch (e) { /* cosmetic */ } }
+    if (!publicMode) { try { requestTower(); renderTowerTile(); } catch (e) { /* cosmetic */ } }
   }
   el('identityNameBtn').addEventListener('click', startNameEdit);
   el('identityAvatarBtn').addEventListener('click', () => openProgressSheet());
@@ -9414,6 +9419,12 @@
       el('nameInput').value = accountUsername;
       el('nameInput').disabled = true;
       el('nameInput').title = L('Name ist durch dein Konto festgelegt', 'Name is fixed by your account');
+      // Every per-name request reads myName: a guest name left there showed the guest's level, challenge and floors.
+      if (myName !== accountUsername) {
+        myName = accountUsername;
+        storageSet(NAME_KEY, myName);
+        try { refreshForName(); } catch (e) { /* cosmetic */ }
+      }
     } else {
       el('nameInput').disabled = false;
       el('nameInput').title = '';
