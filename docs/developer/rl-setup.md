@@ -76,7 +76,7 @@ PyTorch publishes 3.14 wheels, simply bump the pin. uv makes this a one-liner
 and will download the interpreter for you:
 
 ```bash
-cd /path/to/pikdame-local
+cd /path/to/pikdame
 
 # Create a venv on the newest supported Python (try 3.14, fall back if wheels
 # are missing). uv installs the interpreter automatically.
@@ -241,7 +241,7 @@ The venv from section 2 works. `onnxruntime` (Python) is now needed for
 training too (self-play seats, export check):
 
 ```bash
-cd /path/to/pikdame-local
+cd /path/to/pikdame
 git pull
 source .venv/bin/activate
 uv pip install -r python/requirements.txt
@@ -362,7 +362,7 @@ The production path (`scripts/sim-bots.js`, `OnnxPolicy` in Node), from the
 repository root with `NODE_PATH` from step 1:
 
 ```bash
-cd /path/to/pikdame-local
+cd /path/to/pikdame
 export NODE_PATH=~/pikdame-ort/node_modules
 # a) normal tables: Zen (new net) against Schwer, two seats each, paired
 PIKDAME_MODELS_DIR=models/candidates node scripts/sim-bots.js --ladder hard,zen --batches 10 --games 300

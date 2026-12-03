@@ -66,7 +66,7 @@ RUN node scripts/minify-assets.js
 FROM node:26-slim
 
 # OCI labels: link the GHCR package to the repository and document the image
-LABEL org.opencontainers.image.source="https://github.com/floriandeutsch89/pikdame-local" \
+LABEL org.opencontainers.image.source="https://github.com/floriandeutsch89/pikdame" \
       org.opencontainers.image.title="Pik Dame" \
       org.opencontainers.image.description="Multiplayer card game server (family rummy variant) with trained ONNX bots" \
       org.opencontainers.image.licenses="MIT"

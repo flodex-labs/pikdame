@@ -62,7 +62,7 @@ The old stack ran its own Caddy, CrowdSec, Watchtower and socket proxy on ports
 2. Update the Pik Dame stack. `--remove-orphans` removes the old Caddy,
    CrowdSec, Watchtower and socket proxy and frees the ports:
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/scripts/server-update.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/scripts/server-update.sh | bash
    ```
 3. `cd /opt/caddy && docker compose up -d`, then wait for
    `certificate obtained successfully` in `docker compose logs -f caddy`.

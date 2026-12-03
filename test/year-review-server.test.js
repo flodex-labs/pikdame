@@ -176,3 +176,53 @@ test('year review over the WebSocket, opt-in switch and unsubscribe link', async
   assert.match(oneClick.text, /<html lang="de">[\s\S]*Abbestellt/);
   assert.strictEqual((await methods()).reviewMail, false);
 });
+
+test('year review: Stammtisch matches before a counter start inside the year complete opponent and table', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pikdame-yrst-'));
+  const year = gameDay().slice(0, 4);
+  // The counter began on June 1st: 7 games with Gerda (3 won), 4 of them at "Familie" (2 won).
+  fs.writeFileSync(path.join(dataDir, 'years.json'), JSON.stringify({
+    since: `${year}-06-01`,
+    players: { flo: { name: 'Flo', years: { [year]: {
+      games: 7, wins: 3, days: 3, lastDay: `${year}-06-20`, opponents: { gerda: { name: 'Gerda', games: 7, wins: 3 } },
+      bots: {}, tables: { familie: { name: 'Familie', games: 4, wins: 2 } },
+    } } } },
+  }));
+  const databaseUrl = testDatabaseUrl('yrst');
+  const seed = createPgAccountStore(databaseUrl);
+  const reg = await seed.register('Flo', 'flo@example.com', 'geheim123');
+  await seed.verifyEmail(reg.verifyToken);
+  const token = (await seed.login('Flo', 'geheim123')).token;
+  await seed.close();
+  // Before it, the table's own record: 5 games with Gerda in February, Flo won 1; one after June 1st is in the bucket already.
+  const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+  const { createStammtischStore } = require('../game/StammtischStore');
+  const st = createStammtischStore(pool, { legacyFile: null });
+  const { table } = await st.create('Familie', 'Flo');
+  const players = [{ id: 'a', name: 'Flo' }, { id: 'b', name: 'Gerda' }, { id: 'x', name: 'Uwe', isBot: true }];
+  for (let i = 0; i < 6; i++) {
+    const finishedAt = Date.parse(i < 5 ? `${year}-02-1${i}T18:00:00Z` : `${year}-06-02T18:00:00Z`);
+    await st.recordGame(table.code, { winnerId: i === 0 ? 'a' : 'b', finalTotals: { a: 900, b: 1010, x: 100 }, players, finishedAt });
+  }
+  await pool.end();
+
+  PORT = await freePort();
+  const server = spawn('node', ['server.js'], {
+    cwd: ROOT,
+    env: { ...process.env, PIKDAME_DATABASE_URL: databaseUrl, PORT: String(PORT), PIKDAME_DATA_DIR: dataDir, PIKDAME_YEAR_REVIEW_PREVIEW: '1', PIKDAME_PUBLIC_MODE: '', PIKDAME_SMTP_HOST: '' },
+    stdio: 'ignore',
+  });
+  t.after(async () => {
+    const exited = new Promise((resolve) => server.once('exit', resolve));
+    server.kill();
+    await exited;
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+  await waitForServer();
+  const r = (await wsAsk({ type: 'getYearReview', name: 'Flo', accountToken: token }, 'yearReview')).review;
+  assert.deepStrictEqual(r.favorite, { name: 'Gerda', games: 12, wins: 4 }, '7 counted + 5 from before June 1st');
+  assert.deepStrictEqual(r.table, { name: 'Familie', games: 9, wins: 3 });
+  assert.deepStrictEqual([r.breakdownSince, r.stammtischFullYear], [`${year}-06-01`, true]);
+  assert.strictEqual(r.totals.games, 7, 'the totals stay as counted');
+  assert.ok(!JSON.stringify(r).includes(table.code), 'never the Stammtisch code');
+});

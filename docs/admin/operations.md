@@ -70,7 +70,7 @@ official repository, and the production stack files under
 `/opt/pikdame/docker`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/scripts/server-bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/scripts/server-bootstrap.sh | bash
 ```
 
 The script prints the remaining one-time steps (fill `.env`, write the two
@@ -177,7 +177,7 @@ command fetches and rolls out everything, leaving `.env` and `secrets/`
 untouched:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/scripts/server-update.sh | bash
+curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/scripts/server-update.sh | bash
 ```
 
 **Automatically after every merge to `main`:** set up once as described in

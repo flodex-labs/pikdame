@@ -34,7 +34,7 @@ the game server it is an ordinary player client:
 ```bash
 cd mcp
 npm ci
-claude mcp add pikdame -e PIKDAME_PLAYER_NAME=Claude -- node /absolute/path/to/pikdame-local/mcp/server.js
+claude mcp add pikdame -e PIKDAME_PLAYER_NAME=Claude -- node /absolute/path/to/pikdame/mcp/server.js
 ```
 
 | Variable | Default | Purpose |

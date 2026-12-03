@@ -2,7 +2,7 @@
 # Pik Dame - one-shot server bootstrap (Ubuntu/Debian, run as root).
 # Hardening + Docker + production stack. Idempotent where possible.
 #
-#   curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/scripts/server-bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/scripts/server-bootstrap.sh | bash
 #
 # TLS and CrowdSec come from the shared Caddy stack (docs/admin/shared-caddy.md).
 # Afterwards (one-time):
@@ -71,7 +71,7 @@ systemctl enable --now docker
 echo "== 6/6 Fetch the production stack =="
 mkdir -p /opt/pikdame/docker/secrets
 cd /opt/pikdame/docker
-BASE=https://raw.githubusercontent.com/floriandeutsch89/pikdame-local/main/docker
+BASE=https://raw.githubusercontent.com/floriandeutsch89/pikdame/main/docker
 for f in docker-compose.prod.yml .env.example shared-caddy/play.pikdame.caddy; do
   mkdir -p "$(dirname "$f")"
   curl -fsSL "$BASE/$f" -o "$f"

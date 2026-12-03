@@ -1,9 +1,9 @@
 # ♠ Pik Dame
 
-[![CI](https://github.com/floriandeutsch89/pikdame-local/actions/workflows/ci.yml/badge.svg)](https://github.com/floriandeutsch89/pikdame-local/actions/workflows/ci.yml)
-[![Release](https://github.com/floriandeutsch89/pikdame-local/actions/workflows/release.yml/badge.svg)](https://github.com/floriandeutsch89/pikdame-local/actions/workflows/release.yml)
+[![CI](https://github.com/floriandeutsch89/pikdame/actions/workflows/ci.yml/badge.svg)](https://github.com/floriandeutsch89/pikdame/actions/workflows/ci.yml)
+[![Release](https://github.com/floriandeutsch89/pikdame/actions/workflows/release.yml/badge.svg)](https://github.com/floriandeutsch89/pikdame/actions/workflows/release.yml)
 [![Docs](https://app.readthedocs.org/projects/pik-dame/badge/?version=latest)](https://pik-dame.readthedocs.io/en/latest/)
-[![Latest release](https://img.shields.io/github/v/release/floriandeutsch89/pikdame-local?label=release&color=2fd6b0)](https://github.com/floriandeutsch89/pikdame-local/releases)
+[![Latest release](https://img.shields.io/github/v/release/floriandeutsch89/pikdame?label=release&color=2fd6b0)](https://github.com/floriandeutsch89/pikdame/releases)
 [![License: MIT + brand exception](https://img.shields.io/badge/license-MIT%20%2B%20brand%20exception-blue)](LICENSE)
 ![Node ≥ 24](https://img.shields.io/badge/node-%E2%89%A5%2024-339933?logo=node.js&logoColor=white)
 ![Image](https://img.shields.io/badge/image-amd64%20%7C%20arm64-555?logo=docker&logoColor=white)

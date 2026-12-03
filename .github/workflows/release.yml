@@ -3,7 +3,7 @@ name: Release
 # On every push to main: if the version in package.json has no git tag yet,
 # the workflow automatically creates:
 # 1. Git tag vX.Y.Z + GitHub release (notes = matching CHANGELOG section)
-# 2. Docker image on GHCR: ghcr.io/<owner>/pikdame-local:latest + :vX.Y.Z
+# 2. Docker image on GHCR: ghcr.io/<owner>/<repo>:latest + :vX.Y.Z
 #    (Debian slim, trained ONNX bots built in - the one image)
 #    (amd64 + arm64 - also runs on Raspberry Pi & Apple Silicon)
 # Prod's reverse proxy is the shared Caddy stack (docs/admin/shared-caddy.md);

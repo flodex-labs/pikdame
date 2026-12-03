@@ -103,6 +103,42 @@ function profileCreated(profile) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 }
 
+/** Adds one game for `name` to a { key: {name, games, wins} } map (a copy). */
+function addGame(map, name, won) {
+  const key = String(name).toLowerCase();
+  const e = map[key] || { name, games: 0, wins: 0 };
+  return { ...map, [key]: { name: e.name, games: e.games + 1, wins: e.wins + (won ? 1 : 0) } };
+}
+
+/**
+ * Opponents and tables of Stammtisch matches the year bucket missed
+ * (StammtischStore.yearSeats rows), counted like bumpYear: a team partner is no opponent.
+ * @param {{table:string, teamMode:boolean, team:number|null, won:boolean, others:{name:string, team:number|null}[]}[]} rows
+ */
+function stammtischBreakdown(rows) {
+  let opponents = {};
+  let tables = {};
+  for (const r of rows || []) {
+    for (const o of r.others || []) {
+      if (!o || !o.name) continue;
+      if (r.teamMode && o.team !== null && o.team !== undefined && o.team === r.team) continue;
+      opponents = addGame(opponents, o.name, r.won);
+    }
+    if (r.table) tables = addGame(tables, r.table, r.won);
+  }
+  return { opponents, tables };
+}
+
+/** Sums two count maps by key; the first map's spelling of a name wins. */
+function mergeCounts(a, b) {
+  const out = { ...(a || {}) };
+  for (const [key, e] of Object.entries(b || {})) {
+    const o = out[key];
+    out[key] = o ? { name: o.name, games: (o.games || 0) + e.games, wins: (o.wins || 0) + e.wins } : { ...e };
+  }
+  return out;
+}
+
 function topBy(map) {
   const list = Object.values(map || {}).filter((e) => e && e.games > 0);
   list.sort((a, b) => (b.games - a.games) || (b.wins - a.wins) || String(a.name).localeCompare(String(b.name)));
@@ -114,9 +150,11 @@ function topBy(map) {
  * A profile born this year holds exactly this year in its all-time counters;
  * otherwise the year bucket counts - from `trackingSince` (the day the store
  * began) when that lies inside the year and the profile is older.
- * @param {{year:string, profile?:object, bucket?:object, trackingSince?:string}} input
+ * `earlierStammtisch` (stammtischBreakdown of the Stammtisch matches before
+ * `trackingSince`) completes opponents and tables when the bucket starts late.
+ * @param {{year:string, profile?:object, bucket?:object, trackingSince?:string, earlierStammtisch?:{opponents:object, tables:object}|null}} input
  */
-function buildReview({ year, profile, bucket, trackingSince = null }) {
+function buildReview({ year, profile, bucket, trackingSince = null, earlierStammtisch = null }) {
   const y = String(year);
   const created = profileCreated(profile);
   const bornThisYear = !!(profile && created && yearOf(created) === y);
@@ -160,20 +198,27 @@ function buildReview({ year, profile, bucket, trackingSince = null }) {
   const bots = b
     ? BOT_LEVELS.filter((l) => b.bots && b.bots[l] && b.bots[l].games > 0).map((l) => ({ level: l, games: b.bots[l].games, wins: b.bots[l].wins }))
     : [];
+  // Only for a late start: from trackingSince on, the bucket already holds every match.
+  const earlier = partialSince && earlierStammtisch ? earlierStammtisch : null;
+  const opponents = earlier ? mergeCounts(b && b.opponents, earlier.opponents) : b && b.opponents;
+  const tables = earlier ? mergeCounts(b && b.tables, earlier.tables) : b && b.tables;
   return {
     year: y,
     name: (profile && profile.name) || null,
     totals,
     totalsSince,
     // Opponents, bots, tables and days only exist in the bucket.
-    breakdownSince: bucketPartial ? partialSince : null,
+    breakdownSince: bucketPartial || earlier ? partialSince : null,
+    // Stammtisch matches are counted from New Year on even then (opponents and tables).
+    stammtischFullYear: !!earlier,
     activeDays: b ? b.days || 0 : 0,
-    favorite: b ? topBy(b.opponents) : null,
+    favorite: topBy(opponents),
     bots,
-    table: b ? topBy(b.tables) : null,
+    table: topBy(tables),
   };
 }
 
 module.exports = {
   BOT_LEVELS, isReviewSeason, yearOf, emptyYear, strongestBot, bumpYear, noteStreak, profileCreated, buildReview,
+  stammtischBreakdown,
 };
