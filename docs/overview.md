@@ -132,7 +132,13 @@ the deal (`GameManager._botRandom`, Kartenhaus only). So one game is a proof.
 The ONE rule (`game/TowerRule.js`) and generator (`game/TowerGen.js`, playing
 through `game/TowerPlay.js`) take a deal only when Zen in the human seat earns a
 star on it undisturbed; Schwer's game is recorded too where it wins. Floors
-1-10 also need Schwer's star under a margin cap (tight floors). Floors 11-20
+1-10 also need Schwer's star under a margin cap (tight floors). From December
+2026 (`LOW_GATE_FROM`) floors 1-9 also need slip rates over 100 games: Schwer
+with 10 % random moves inside `lowHardMin`-`lowHardMax` (85-100 % on floor 1
+falling to 60-80 % on floor 9; no ceiling on floors 1-2 with their easy bots, so
+the floors still get harder), Mittel at least `lowMediumMin` (60 % falling to 40 %). One undisturbed win had let through
+deals with a single winning line: December's first floor 8 gave Schwer with 10 %
+random moves 52 %, with 25 % only 22 %. Floors 11-20
 need a solid player to win: Schwer with 10 % random moves earns a star in at
 least `hardMin` of 100 games, 50 % on floor 11 falling to 30 % on floor 20, so
 the floors still get harder. Mittel with 10 % random moves earns one at a rate

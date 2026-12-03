@@ -6,7 +6,8 @@
 // A floor entry: { seed, zen: [stars, margin, hash], hard?, medium10?, hard10?, boss?, relaxed?, locked? }
 // - zen: the proof game (Zen in the human seat, undisturbed) - always required.
 // - hard: Hard's game where it wins (floors 1-10 need it, see marginCap).
-// - medium10, hard10: star rates (%) of Medium / Hard with 10 % slips (floors 11-20, boss floors).
+// - medium10, hard10: star rates (%) of Medium / Hard with 10 % slips (floors 11-20, boss floors,
+//   floors 1-9 from TowerRule.LOW_GATE_FROM).
 // - boss: 1 on a boss floor (BossFight.js): picked under the boss gates, never mixed up with
 //   an entry of the same floor from before it was one.
 // - relaxed: no deal met the medium window: the nearest one with Hard's gate, or in an
@@ -145,12 +146,24 @@ async function generateMonth({
       continue;
     }
     if (stage <= 10 && !boss(stage)) {
-      if (proven(kept)) continue;
+      const gated = month >= R.LOW_GATE_FROM;
+      const fitsLow = (f) => proven(f) && !f.relaxed && !f.boss && !!f.hard
+        && (!gated || (f.hard10 >= R.lowHardMin(stage) && f.hard10 <= R.lowHardMax(stage) && f.medium10 >= R.lowMediumMin(stage)));
+      if (only && !only.includes(stage)) {
+        if (!fitsLow(kept)) { failed.push({ month, stage, kept: true }); log(`${month} floor ${stage}: kept, but off the rule`); }
+        continue;
+      }
+      if (mode === 'missing' ? proven(kept) : fitsLow(kept)) continue;
       let pick = await search(stage, 'a', tries, async (seed) => {
         const hard = await play({ seed, stage, month, proxy: 'hard' });
         if (hard.stars < 1 || hard.margin > R.marginCap(stage)) return null;
         const zen = await zenProof(seed, stage);
-        return zen ? { seed, zen, hard: proofOf(hard) } : null;
+        if (!zen) return null;
+        if (!gated) return { seed, zen, hard: proofOf(hard) };
+        const hard10 = await rate({ seed, stage, month, n: R.HARD_GAMES, proxy: 'hard', within: [R.lowHardMin(stage), R.lowHardMax(stage)] });
+        if (hard10 == null) return null;
+        const medium10 = await rate({ seed, stage, month, n: R.MEDIUM_GAMES, within: [R.lowMediumMin(stage), 100] });
+        return medium10 == null ? null : { seed, zen, hard: proofOf(hard), hard10, medium10 };
       });
       if (pick) log(`${month} floor ${stage}: seed ${pick.seed} after ${pick.tries} candidates`);
       else if (emergency) pick = await relaxedOrLocked(stage);

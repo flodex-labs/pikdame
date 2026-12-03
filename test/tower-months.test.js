@@ -47,6 +47,10 @@ function assertRule(month, floors) {
     }
     if (stage <= 10) {
       assert.ok(f.hard && f.hard[0] >= 1 && f.hard[1] <= R.marginCap(stage), `${month} floor ${stage}: Hard's tight star`);
+      if (month >= R.LOW_GATE_FROM && !f.relaxed) {
+        assert.ok(f.hard10 >= R.lowHardMin(stage) && f.hard10 <= R.lowHardMax(stage), `${month} floor ${stage}: Hard ${f.hard10} % outside ${R.lowHardMin(stage)}-${R.lowHardMax(stage)} %`);
+        assert.ok(f.medium10 >= R.lowMediumMin(stage), `${month} floor ${stage}: medium ${f.medium10} % below ${R.lowMediumMin(stage)} %`);
+      }
       return;
     }
     const [lo, hi] = R.mediumWindow(stage);
@@ -405,4 +409,20 @@ test('PostgreSQL store: tower-months.json is imported once; a database that is a
   assert.match(errors.join('|'), /2027-03 floor 1 not stored/);
   await svc.stop();
   await dead.end();
+});
+
+test('generator, floors 1-9: a deal Hard only wins undisturbed is never picked (from LOW_GATE_FROM)', async () => {
+  const { floors } = await TowerGen.generateMonth({ month: '2027-03', play, rate, maxTries: 300, pause: async () => {} });
+  const old = floors.map((f, i) => (i === 7 ? { ...f, hard10: 40 } : f)); // a single-line deal on floor 8
+  const res = await TowerGen.generateMonth({ month: '2027-03', floors: old, play, rate, maxTries: 300, pause: async () => {} });
+  assert.notStrictEqual(res.floors[7].seed, old[7].seed, 'floor 8 re-picked by the rule');
+  assertRule('2027-03', res.floors);
+  const kept = await TowerGen.generateMonth({ month: '2027-03', floors: old, mode: 'missing', play, rate, maxTries: 300, pause: async () => {} });
+  assert.deepStrictEqual(kept.floors[7], old[7], 'a running month keeps its deal');
+  await withEnv({ TOWER_STUB_HARD_NEVER: '8' }, async () => {
+    const none = await TowerGen.generateMonth({ month: '2027-03', play, rate, maxTries: 60, pause: async () => {} });
+    assert.deepStrictEqual(none.failed.map((f) => f.stage), [8], 'no deal for floor 8 by the rule');
+  });
+  const before = await TowerGen.generateMonth({ month: '2026-11', floors: old, only: [11], play, rate, maxTries: 300, pause: async () => {} });
+  assert.deepStrictEqual(before.floors[7], old[7], 'months before the gate keep their floors 1-9');
 });
