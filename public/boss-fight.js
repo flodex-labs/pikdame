@@ -509,8 +509,11 @@
       o.setAttribute('role', 'dialog');
       o.setAttribute('aria-label', L(`Boss-Kampf: ${nameOf(view.id, L)}`, `Boss fight: ${nameOf(view.id, L)}`));
       // The vortex: rings of the same light, each turned and tightened a little further in.
-      const rings = still ? '' : Array.from({ length: 9 }, (_, k) =>
-        `<i class="biRing" style="--d:${250 - k * 24}vmax;--r:${k * 37}deg;--o:${(0.5 + k * 0.05).toFixed(2)};--t:${k % 2 ? -1 : 1}"></i>`).join('');
+      // Painted into two discs the size of the screen's diagonal that turn against each other: a layer per ring
+      // (up to 250vmax) cost ~800 MB at dpr 3, and iOS killed the page within a second.
+      const ring = (k) => `<i class="biRing" style="--d:${250 - k * 24}vmax;--r:${k * 37}deg;--o:${(0.5 + k * 0.05).toFixed(2)}"></i>`;
+      const disc = (t) => `<div class="biSpin" style="--t:${t}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].filter((k) => (k % 2 ? -1 : 1) === t).map(ring).join('')}</div>`;
+      const rings = still ? '' : disc(1) + disc(-1);
       const b = BOSSES[view.id];
       const guards = (view.adds || []).length;
       o.innerHTML = `<div class="biVortex">${rings}</div><div class="biHole"></div><div class="biRim"></div>` +
