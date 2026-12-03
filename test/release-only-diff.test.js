@@ -61,3 +61,35 @@ test('a new or edited fragment is not release-only', (t) => {
   r.put('changes/foo.md', '### Added\n- y\n');
   assert.strictEqual(r.run(), 'release_only=false');
 });
+
+// Push to main: a release-only commit skips only when the parent's CI was green.
+const { parentVerdict, decidePush } = require('../scripts/release-only-diff.js');
+
+const run = (status, conclusion = '') => ({ status, conclusion });
+const sleeper = () => { const s = { n: 0, fn: async () => { s.n++; } }; return s; };
+
+test('parentVerdict: newest run decides, none is fail', () => {
+  assert.strictEqual(parentVerdict([]), 'fail');
+  assert.strictEqual(parentVerdict([run('completed', 'success')]), 'success');
+  assert.strictEqual(parentVerdict([run('completed', 'success'), run('completed', 'failure')]), 'success');
+  assert.strictEqual(parentVerdict([run('completed', 'failure'), run('completed', 'success')]), 'fail');
+  assert.strictEqual(parentVerdict([run('completed', 'cancelled')]), 'fail');
+  assert.strictEqual(parentVerdict([run('in_progress')]), 'pending');
+});
+
+test('decidePush: parent success skips, failure/none/timeout run everything', async () => {
+  const s = sleeper();
+  const opts = { sleep: s.fn, intervalMs: 10, maxMs: 30 };
+  assert.strictEqual(await decidePush(true, async () => [run('completed', 'success')], opts), true);
+  assert.strictEqual(await decidePush(true, async () => [run('completed', 'failure')], opts), false);
+  assert.strictEqual(await decidePush(true, async () => [], opts), false);
+  assert.strictEqual(await decidePush(false, async () => [run('completed', 'success')], opts), false, 'code change: never skip');
+  assert.strictEqual(await decidePush(true, async () => [run('in_progress')], opts), false, 'timeout');
+  assert.ok(s.n > 0);
+});
+
+test('decidePush: waits for a running parent, tolerates gh errors', async () => {
+  const seq = [[run('queued')], 'boom', [run('in_progress')], [run('completed', 'success')]];
+  const fetchRuns = async () => { const x = seq.shift(); if (x === 'boom') throw new Error('gh'); return x; };
+  assert.strictEqual(await decidePush(true, fetchRuns, { sleep: sleeper().fn, intervalMs: 10, maxMs: 100 }), true);
+});
