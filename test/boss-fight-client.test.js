@@ -288,3 +288,16 @@ test('at the table: what comes at the round start waits for the entrance and fol
   assert.strictEqual(resumed.doc.querySelector('.bossIntro'), null);
   assert.ok(resumed.toast().classList.contains('visible'));
 });
+
+test('after a reload ("Nochmal", "Nächste Etage") the entrance waits for the studio intro instead of running out under it', async (t) => {
+  const state = bossFloorStart(10);
+  const c = bootClient(t, 'BOSS03', { pikdame_studio_logo: 'always' });
+  assert.ok(c.doc.getElementById('studioSplash'), 'the studio intro plays on this load');
+  c.state(state);
+  assert.strictEqual(c.doc.querySelector('.bossIntro'), null, 'no entrance under the studio intro');
+  assert.strictEqual(c.doc.getElementById('cutReveal'), null, 'the cut card waits as well');
+  c.doc.getElementById('studioSplash').remove();
+  await new Promise((r) => setTimeout(r, 650));
+  assert.ok(c.doc.querySelector('.bossIntro:not(.leave):not(.leaveFast)'), 'it enters once the studio intro is gone');
+  assert.deepStrictEqual(c.errors, []);
+});
