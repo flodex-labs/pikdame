@@ -106,7 +106,7 @@ test('client contract: the module is loaded before client.js, switchable, and ne
   assert.match(css, /#bossFx \{[^}]*z-index: var\(--z-table-fx\)/);
   assert.doesNotMatch(css, /#table\.bossFight[^{]*\{[^}]*animation/);
   // Reduced motion: no vortex, no pulse.
-  const reduced = css.slice(css.lastIndexOf('.bossPanel.rage::before, .bossPanel.rage .bossPortrait, .biRing'));
+  const reduced = css.slice(css.lastIndexOf('.bossPanel.rage::before, .bossPanel.rage .bossPortrait, .biSpin'));
   assert.match(reduced, /animation: none/);
   assert.ok(Boss.FX_MS <= 400);
 });
@@ -160,6 +160,7 @@ test('the entrance runs its full length on every appearance; a tap skips it at a
   for (const n of [1, 2]) {
     assert.strictEqual(table.playIntro(view, { stage: 20 }), true);
     assert.strictEqual(overlay().querySelectorAll('.biRing').length, 9, 'the vortex');
+    assert.strictEqual(overlay().querySelectorAll('.biSpin').length, 2, 'painted into two discs, never a layer per ring');
     assert.ok(overlay().querySelector('.biCats'), 'her cats in the face-off');
     assert.strictEqual(overlay().querySelector('.biSkip').textContent, 'Tippen zum Überspringen');
     assert.strictEqual(table.playIntro(view, { stage: 20 }), false, 'never two at once');

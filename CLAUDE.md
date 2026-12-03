@@ -77,6 +77,8 @@ passenden Skill festhalten, im selben PR, solange er offen ist.
    überspringt). Was sonst zum Rundenstart erscheint (Abhebe-Einblendung,
    Rundenspruch), wartet auf ihn. Effekte am Tisch liegen unter jedem Dialog
    (`--z-table-fx`), nie wackelt der ganze Tisch.
+   **Keine Riesen-Ebenen:** was sich bewegt, ist höchstens so groß wie die Bildschirmdiagonale, nie eine Ebene
+   pro Teil (Fläche per CDP `LayerTree` messen): 9 Ringe bis 250vmax = ~800 MB bei dpr 3, iOS beendete die Seite (Vorspann lief neu).
    Neue CSS-Klasse: vorher `grep` in `style.css` (ein `.ssName` traf den Vorspann: Text unsichtbar).
    **Inhalt in Blättern (Overlays) nutzt die Blatt-Farben**, nie eine eigene
    dunkle Fläche (einmal so gebaut: passte zu keinem Theme). Zahlen, die über
