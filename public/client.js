@@ -1930,9 +1930,8 @@
         return;
       }
       showHint(trs(msg.error), true);
-      // Wichtige Fehler (z.B. Ablagestapel nicht aufnehmbar) deutlich und
-      // laenger in der Bildmitte zeigen - die Hint-Zeile allein wird auf
-      // kleinen Displays leicht uebersehen.
+      // Refusals (e.g. a discard top that can't be taken) also as a longer toast:
+      // the hint line alone is easy to miss on small screens.
       showToast(trs(msg.error), { duration: 5000, priority: true });
       return;
     }
@@ -2516,8 +2515,11 @@
 
       if (lastState.phase !== 'gameOver') endChartReveal(); // the next match's chart draws itself again
       const inLobby = lastState.phase === 'lobby';
+      const switched = el('table').classList.contains('hidden') !== inLobby;
       el('lobby').classList.toggle('hidden', !inLobby);
       el('table').classList.toggle('hidden', inLobby);
+      // A toast from the other screen moves along (lobby: the top, table: the hand bar), once drawn.
+      if (switched) { try { requestAnimationFrame(replaceToast); } catch (e) { /* no frames */ } }
       syncSeasonSnow();
       syncTableLight();
       try { syncTableMark(); } catch (e) { /* the felt's mark is decoration, never critical */ }
@@ -3188,9 +3190,12 @@
       const nameSpan = teamNameHere ? `<span class="mptName">${escapeHtml(teamNameHere)}</span>` : '';
       const teamMark = ownTeamBlock || (rivalBlock && teamNameHere)
         ? `<span class="meldTeamTag${ownTeamBlock ? '' : ' rival'}"><span>Team</span>${nameSpan}</span>` : '';
+      // The chip's own face (same glyph, same colour): the column order differs from the chips'.
+      // A bot's face is that face, so it replaces the trailing bot mark.
+      const face = `<span class="meldFace" aria-hidden="true">${avatarFor(owner.name, owner.isBot)}</span>`;
       header.innerHTML = isMine
         ? `${L('Deine Auslagen', 'Your melds')}${teamMark}`
-        : L(`<span class="ownerWord">Auslagen von </span>${escapeHtml(owner.name)}${botMark(owner)}${teamMark}`, `${escapeHtml(owner.name)}<span class="ownerWord">'s melds</span>${botMark(owner)}${teamMark}`);
+        : L(`${face}<span class="ownerWord">Auslagen von </span>${escapeHtml(owner.name)}${teamMark}`, `${face}${escapeHtml(owner.name)}<span class="ownerWord">'s melds</span>${teamMark}`);
       header.addEventListener('click', () => {
         meldFilterPlayerId = meldFilterPlayerId === owner.id ? null : owner.id;
         render();
@@ -8685,6 +8690,7 @@
   let toastTimer = null;
   let toastAfterIntro = null; // held back while a boss entrance plays
   let toastLockUntil = 0; // priority toasts lock the container
+  let toastWatch = null; // re-seats the toast while it shows (action bar, rotation)
   // A priority toast (round quote, ⚠️ warning, error) keeps its full time: normal ones arriving
   // meanwhile are dropped, not shown over it. opts.icon: sprite id of a state mark (lock, check).
   function showToast(text, opts = {}) {
@@ -8701,17 +8707,89 @@
     container.classList.toggle('recap', !!opts.html);
     if (opts.html) container.innerHTML = opts.html;
     else setIconText(container, text, opts.icon);
+    try { placeToast(container); } catch (e) { /* stays in the middle */ }
     container.classList.add('visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => container.classList.remove('visible'), duration);
+    toastTimer = setTimeout(endToast, duration);
+    // The state that brought it may switch screens in this very task (round 1's line): placed again once drawn.
+    try { requestAnimationFrame(replaceToast); } catch (e) { /* no frames: stays where it is */ }
     // One message that matters at a time (try: a start-up toast comes before the cards exist).
     if (opts.priority) { try { yieldUnlock(); } catch (e) { /* no card yet */ } }
+  }
+
+  // The middle covered melds (table) or the code's buttons and seats (lobby): at the table over the
+  // hand bar's info line, in the lobby over the logo. Sheet, coach, badge card or update banner: the middle.
+  function placeToast(container) {
+    const table = !el('table').classList.contains('hidden');
+    const free = !document.querySelector('.overlay:not(.hidden)') && !document.body.classList.contains('coachOpen');
+    if (toastWatch) toastWatch.disconnect();
+    container.classList.remove('atTop');
+    container.classList.add('atHand'); // measured in its hand-bar look
+    const atHand = table && free && seatToast(container);
+    container.classList.toggle('atHand', atHand);
+    const topFree = el('updateBanner').classList.contains('hidden') && !el('unlockLayer').querySelector('.unlockCard');
+    container.classList.toggle('atTop', !table && free && topFree && !el('lobby').classList.contains('hidden'));
+    if (!atHand || typeof ResizeObserver !== 'function') return;
+    toastWatch = toastWatch || new ResizeObserver(() => { try { seatToast(container); } catch (e) { /* cosmetic */ } });
+    toastWatch.observe(el('actionBar'));
+    toastWatch.observe(el('handWrapper'));
+  }
+  const toastMode = (c) => (c.classList.contains('atHand') ? 'hand' : c.classList.contains('atTop') ? 'top' : '');
+  /** A new place after the render starts the toast's fade there, without a glide across the screen. */
+  function replaceToast() {
+    try {
+      const container = el('toastContainer');
+      if (!container.classList.contains('visible')) return;
+      const was = toastMode(container);
+      placeToast(container);
+      if (toastMode(container) === was) return;
+      container.style.transition = 'none';
+      container.classList.remove('visible');
+      void container.offsetWidth; // the hidden state, at the new place
+      container.style.transition = '';
+      container.classList.add('visible');
+    } catch (e) { /* cosmetic */ }
+  }
+  /** The lowest content above the hand bar: the action bar's buttons or hint, else the hand's top edge. */
+  function toastCeiling() {
+    const bar = el('actionBar');
+    const hand = el('handWrapper').getBoundingClientRect().top;
+    if (bar.classList.contains('collapsed')) return hand;
+    const shown = [...bar.querySelectorAll('button, .hint')]
+      .filter((n) => !n.closest('.hidden') && (n.tagName === 'BUTTON' || n.textContent.trim()))
+      .map((n) => n.getBoundingClientRect().bottom);
+    return shown.length ? Math.max(...shown) : Math.min(hand, bar.getBoundingClientRect().top);
+  }
+  /** Over the info line between the fold and the sort button, growing upward to the ceiling; taller than
+   *  that it takes the whole row, buttons included. Never below the row: the cards stay free. */
+  function seatToast(container) {
+    const bar = document.querySelector('.handToolbar');
+    const row = bar && bar.getBoundingClientRect();
+    if (!row || row.width < 160 || row.height <= 0) return false; // no hand bar: the middle
+    const lead = bar.querySelector('.handLead').getBoundingClientRect();
+    const sort = el('sortToggleBtn').getBoundingClientRect();
+    const mid = row.left + row.width / 2;
+    const half = Math.min(lead.width ? mid - lead.right - 8 : row.width / 2, sort.width ? sort.left - 8 - mid : row.width / 2);
+    const fit = (w) => {
+      container.style.setProperty('--toast-x', `${Math.round(mid)}px`);
+      container.style.setProperty('--toast-w', `${Math.round(w)}px`);
+      return container.offsetHeight;
+    };
+    let h = fit(2 * half);
+    if (h > row.bottom - Math.min(toastCeiling(), row.top)) h = fit(row.width);
+    // Centred on the row while no taller than it, else standing on its bottom edge.
+    container.style.setProperty('--toast-y', `${Math.round(row.bottom - Math.max(0, (row.height - h) / 2))}px`);
+    return true;
+  }
+  function endToast() {
+    if (toastWatch) toastWatch.disconnect();
+    el('toastContainer').classList.remove('visible');
   }
 
   function hideToast() {
     clearTimeout(toastTimer);
     toastLockUntil = 0;
-    el('toastContainer').classList.remove('visible');
+    endToast();
   }
 
   // --- Unlock cards: a new badge slides in at the top edge, Steam-like -------
@@ -9900,7 +9978,7 @@
 
   /**
    * Persistent "you are running an old bundle" notice. Deliberately NOT a
-   * toast: the toast lasts 4s, sits in the middle of the screen and is now
+   * toast: the toast lasts 4s, floats over the table or the logo and is
    * dismissed as soon as any overlay opens - all wrong for something the
    * player has to act on.
    */
