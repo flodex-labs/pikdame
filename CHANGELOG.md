@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.147.1] - 2026-12-03
+
+### Fixed
+- Der Boss-Auftritt lief nach „Nochmal“ oder „Nächste Etage“ unsichtbar unter dem Studio-Vorspann ab; jetzt
+  beginnt er erst, wenn der Vorspann weg ist
+
 ## [2.147.0] - 2026-12-03
 
 ### Changed
