@@ -9,7 +9,7 @@ the choice sticks across the page.
 ::::{tab-item} Docker
 :sync: docker
 
-Prebuilt images are published to GitHub Container Registry (amd64 + arm64):
+Prebuilt images are published to GitHub Container Registry (amd64):
 
 ```bash
 docker run -d --name pikdame \

@@ -5,7 +5,7 @@ name: Release
 # 1. Git tag vX.Y.Z + GitHub release (notes = matching CHANGELOG section)
 # 2. Docker image on GHCR: ghcr.io/<owner>/<repo>:latest + :vX.Y.Z
 #    (Debian slim, trained ONNX bots built in - the one image)
-#    (amd64 + arm64 - also runs on Raspberry Pi & Apple Silicon)
+#    (amd64 only: the hosted stack runs on amd64)
 # Prod's reverse proxy is the shared Caddy stack (docs/admin/shared-caddy.md);
 # only beta still builds a Caddy image (beta.yml).
 
@@ -109,8 +109,8 @@ jobs:
           echo "$GH_TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
           helm push "pikdame-${VERSION}.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"
 
-  # One job per architecture on a NATIVE runner (no QEMU), pushed by digest;
-  # docker-manifest joins them under the version tags.
+  # Built and pushed by digest; docker-manifest tags it, signs the provenance.
+  # amd64 only (the hosted stack): add a matrix row on a native runner for more.
   docker:
     needs: [meta, release]
     if: needs.meta.outputs.is_new == 'true'
@@ -120,9 +120,6 @@ jobs:
           - arch: amd64
             runner: ubuntu-latest
             cache: type=gha # the scope CI and beta fill for this commit
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-            cache: type=gha,scope=arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -191,11 +188,11 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Tag amd64 + arm64 as one image
+      - name: Tag the image
         id: manifest
         working-directory: ${{ runner.temp }}/digests
         run: |
-          [ "$(ls | wc -l)" = "2" ] || { echo "::error::expected two digests, got: $(ls)"; exit 1; }
+          [ "$(ls | wc -l)" = "1" ] || { echo "::error::expected one digest per matrix row (1), got: $(ls)"; exit 1; }
           # shellcheck disable=SC2046
           docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:v$VERSION" $(printf "$IMAGE@sha256:%s " *)
           echo "digest=$(docker buildx imagetools inspect "$IMAGE:v$VERSION" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"

@@ -6,7 +6,7 @@
 [![Latest release](https://img.shields.io/github/v/release/floriandeutsch89/pikdame?label=release&color=2fd6b0)](https://github.com/floriandeutsch89/pikdame/releases)
 [![License: MIT + brand exception](https://img.shields.io/badge/license-MIT%20%2B%20brand%20exception-blue)](LICENSE)
 ![Node ≥ 24](https://img.shields.io/badge/node-%E2%89%A5%2024-339933?logo=node.js&logoColor=white)
-![Image](https://img.shields.io/badge/image-amd64%20%7C%20arm64-555?logo=docker&logoColor=white)
+![Image](https://img.shields.io/badge/image-amd64-555?logo=docker&logoColor=white)
 
 [![Pik Dame on three iPhones (German UI): the start screen, the monthly Kartenhaus challenge as a house of cards, and a game in progress against three bots](docs/img/readme-hero.png)](docs/img/readme-hero.png)
 
@@ -79,7 +79,7 @@ echo -n 'strong-pw' > secrets/db_password.txt
 docker compose -f docker-compose.prod.yml up -d
 # → https://<your-domain>
 
-# Or minimal without a domain (prebuilt image, amd64 + arm64):
+# Or minimal without a domain (prebuilt image, amd64):
 docker compose -f docker/docker-compose.ghcr.yml up -d   # → http://<host>:8080
 ```
 
