@@ -48,6 +48,9 @@ updates:
     commit-message:
       prefix: 'chore(docker)'
     labels: ['dependencies', 'docker']
+    groups:
+      docker-minor-patch:
+        update-types: ['minor', 'patch']
 
   # --- Images referenced from the compose files (postgres, crowdsec, ...) -
   # Only pinned tags can be updated; the `:latest` services (watchtower,
@@ -63,6 +66,14 @@ updates:
     commit-message:
       prefix: 'chore(docker)'
     labels: ['dependencies', 'docker']
+    groups:
+      compose-minor-patch:
+        update-types: ['minor', 'patch']
+    # A Postgres major cannot start on the existing data volume (dump/restore or
+    # pg_upgrade); CI and prod run 18. Planned by hand, not raised every week.
+    ignore:
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
 
   # --- GitHub Actions used by ci.yml / release.yml -----------------------
   # No changelog fragment for these: they change nothing about the shipped image.
@@ -77,3 +88,24 @@ updates:
     commit-message:
       prefix: 'chore(ci)'
     labels: ['dependencies', 'github-actions']
+    groups:
+      actions-minor-patch:
+        update-types: ['minor', 'patch']
+
+  # --- MCP server (mcp/, its own package, not in the image) ---------------
+  # No changelog fragment either (dependabot-auto.yml): players never get it.
+  - package-ecosystem: npm
+    directory: /mcp
+    schedule:
+      interval: weekly
+      day: monday
+      time: '03:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(mcp)'
+    labels: ['dependencies', 'mcp']
+    groups:
+      mcp-minor-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
