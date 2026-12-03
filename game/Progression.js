@@ -17,6 +17,7 @@
 const XP_BASE = 10;
 const XP_WIN = 50;
 const XP_PER_POINT = 1 / 10;
+const XP_BET_HIT = 10; // per correct round bet (record.betHits)
 
 const { isRecordWinner, recordOpponentIds } = require('./Teams');
 
@@ -26,7 +27,9 @@ function xpForGame(gameRecord, playerId) {
   if (!gameRecord) return 0;
   const won = isRecordWinner(gameRecord, playerId);
   const score = ((gameRecord.finalTotals || {})[playerId]) || 0;
-  return XP_BASE + (won ? XP_WIN : 0) + Math.max(0, Math.round(score * XP_PER_POINT));
+  const hits = Number(gameRecord.betHits && gameRecord.betHits[playerId]);
+  const betXp = hits > 0 ? Math.floor(hits) * XP_BET_HIT : 0;
+  return XP_BASE + (won ? XP_WIN : 0) + Math.max(0, Math.round(score * XP_PER_POINT)) + betXp;
 }
 
 // Kartenhaus (BotTower.js): a floor pays once per month, for its FIRST star.
@@ -322,6 +325,7 @@ function streakGraceAvailable(state, date) {
 module.exports = {
   XP_BASE,
   XP_WIN,
+  XP_BET_HIT,
   XP_TOWER_FIRST_STAR,
   XP_TOWER_CROWN,
   xpForTowerStage,

@@ -211,9 +211,9 @@ test('identity chip: avatar opens the progress sheet, name still edits; streak s
 });
 
 test('progress sheet: XP rules shown in the client match game/Progression.js', () => {
-  const { xpForGame, xpForTowerStage, XP_TOWER_CROWN } = require('../game/Progression');
+  const { xpForGame, xpForTowerStage, XP_TOWER_CROWN, XP_BET_HIT } = require('../game/Progression');
   const src = fs.readFileSync(path.join(pub, 'client.js'), 'utf8');
-  const m = src.match(/const XP_RULES = \{ base: (\d+), win: (\d+), perPoints: (\d+), towerFirstStar: (\d+), towerCrown: (\d+) \};/);
+  const m = src.match(/const XP_RULES = \{ base: (\d+), win: (\d+), perPoints: (\d+), towerFirstStar: (\d+), towerCrown: (\d+), betHit: (\d+) \};/);
   assert.ok(m, 'XP_RULES literal found in client.js');
   const rec = (won, score) => ({ winnerId: won ? 'p' : 'x', finalTotals: { p: score } });
   const base = xpForGame(rec(false, 0), 'p');
@@ -222,6 +222,7 @@ test('progress sheet: XP rules shown in the client match game/Progression.js', (
   assert.equal(Number(m[3]), 1000 / (xpForGame(rec(false, 1000), 'p') - base));
   assert.equal(Number(m[4]), xpForTowerStage(0, 1), 'Kartenhaus: the first star of a floor');
   assert.equal(Number(m[5]), XP_TOWER_CROWN, 'Kartenhaus: a crowned month');
+  assert.equal(Number(m[6]), XP_BET_HIT, 'round bet: a correct guess');
 });
 
 test('"Aufgaben": puzzle and challenge tiles show today\'s status; daily goals sit below', async (t) => {
