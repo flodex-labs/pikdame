@@ -62,6 +62,31 @@ test('recordGame: standings, pairwise record and a best-of-3 series that only hu
   assert.strictEqual(next.summary.series.winner, null);
 });
 
+test('yearSeats: the name\'s human seats in a day range (German days), others with their team, no code', async (t) => {
+  const { st } = tempStore(t);
+  const { table } = await st.create('Familie', 'Flo');
+  const at = (iso) => ({ finishedAt: Date.parse(iso) });
+  // 2026-10-16 23:30 in Berlin is still the 16th; 2026-10-17 00:10 Berlin is the 17th (UTC+2 in October).
+  await st.recordGame(table.code, { ...rec('b', { a: 500, b: 1010, x: 300 }), ...at('2026-10-16T21:30:00Z') });
+  await st.recordGame(table.code, { ...rec('a', { a: 1010, b: 500, x: 300 }), ...at('2026-10-16T22:10:00Z') });
+  await st.recordGame(table.code, { ...rec('b', { a: 400, b: 1020, x: 300 }), ...at('2025-12-31T22:30:00Z') }); // 2025-12-31 in Berlin
+  const teamRec = {
+    winnerId: null, teamMode: true, teams: [['a', 'c'], ['b', 'x']], winnerIds: ['a', 'c'], finalTotals: { a: 1000, b: 500, c: 1000, x: 400 },
+    players: [{ id: 'a', name: 'Flo' }, { id: 'b', name: 'Anna' }, { id: 'c', name: 'Klaus' }, { id: 'x', name: 'Uwe', isBot: true }],
+    finishedAt: Date.parse('2026-06-01T18:00:00Z'),
+  };
+  await st.recordGame(table.code, teamRec);
+  const seats = await st.yearSeats('flo', '2026-01-01', '2026-10-17');
+  assert.deepStrictEqual(seats, [
+    { table: 'Familie', teamMode: true, team: 0, won: true, others: [{ name: 'Anna', team: 1 }, { name: 'Klaus', team: 0 }] },
+    { table: 'Familie', teamMode: false, team: null, won: false, others: [{ name: 'Anna', team: null }] },
+  ], 'the 17th and the old year stay out; bots are no seats of their own');
+  assert.ok(!JSON.stringify(seats).includes(table.code), 'never the code');
+  assert.strictEqual((await st.yearSeats('Flo', '2026-10-17', '2027-01-01')).length, 1);
+  assert.deepStrictEqual(await st.yearSeats('Niemand', '2026-01-01', '2027-01-01'), []);
+  assert.deepStrictEqual(await st.yearSeats('Flo', '2026-10-17', '2026-10-17'), [], 'an empty range');
+});
+
 test('recordGame: a forfeited match (no winner) counts as played but scores nobody', async (t) => {
   const { st } = tempStore(t);
   const { table } = await st.create('Runde', 'Flo');

@@ -11819,6 +11819,11 @@
     const pct = t.games ? Math.round((t.wins / t.games) * 100) : 0;
     // Opponents, bots and tables are counted per year only since the counter exists.
     const since = r.breakdownSince ? L(`Gezählt seit dem ${fmtYearDay(r.breakdownSince)}.`, `Counted since ${fmtYearDay(r.breakdownSince)}.`) : '';
+    // Stammtisch matches before that are added from the tables' own records (server).
+    const opponentsSince = r.breakdownSince && r.stammtischFullYear
+      ? L(`Stammtisch-Partien ab Jahresbeginn, alle anderen gezählt seit dem ${fmtYearDay(r.breakdownSince)}.`,
+        `Regulars' table games since New Year, all others counted since ${fmtYearDay(r.breakdownSince)}.`)
+      : since;
     const slides = [{
       tone: 'night', cat: 'big', kicker: L('Dein Pik-Dame-Jahr', 'Your Pik Dame year'), big: r.year,
       lines: [L('Die Katze hat nachgezählt.', 'The cat has done the counting.'), L('Tippen oder wischen zum Blättern.', 'Tap or swipe to flip through.')],
@@ -11837,7 +11842,7 @@
     if (r.favorite) {
       const f = r.favorite;
       slides.push({
-        tone: 'bordeaux', kicker: L('Lieblingsgegner', 'Favourite opponent'), big: f.name, bigText: true, note: since,
+        tone: 'bordeaux', kicker: L('Lieblingsgegner', 'Favourite opponent'), big: f.name, bigText: true, note: opponentsSince,
         lines: [
           L(`${fmtCount(f.games, 'game')} zusammen – ${f.wins} davon gingen an dich.`, `${fmtCount(f.games, 'game')} together – ${f.wins} of them went to you.`),
           f.wins * 2 > f.games ? L(`Ob ${f.name} das auch so entspannt sieht?`, `Does ${f.name} take it that calmly?`) : L('Revanche? Die Katze hält die Karten bereit.', 'Rematch? The cat is holding the cards.'),
@@ -11876,7 +11881,7 @@
     if (r.table) {
       const s = r.table;
       slides.push({
-        tone: 'bordeaux', kicker: L('Dein Stammtisch', 'Your regulars table'), big: s.name, bigText: true, note: since,
+        tone: 'bordeaux', kicker: L('Dein Stammtisch', 'Your regulars table'), big: s.name, bigText: true, note: r.stammtischFullYear ? '' : since,
         lines: [L(`${fmtNum(s.games)}-mal gemischt – ${fmtNum(s.wins)}-mal hattest du das letzte Wort.`, `Dealt ${fmtNum(s.games)} ${s.games === 1 ? 'time' : 'times'} – you had the last word ${fmtNum(s.wins)} ${s.wins === 1 ? 'time' : 'times'}.`)],
       });
     }

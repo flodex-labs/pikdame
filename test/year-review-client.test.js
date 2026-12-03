@@ -162,6 +162,22 @@ test('the story tells every fact with data, in order, and nothing more', async (
   assert.deepStrictEqual(s.errors, []);
 });
 
+test('Stammtisch games from New Year on: the opponent card says so, the Stammtisch card needs no note', async (tc) => {
+  const t = boot(tc);
+  t.profiles();
+  t.review({ ...FULL, stammtischFullYear: true });
+  t.$('yearReviewBtn').click();
+  t.$('yearReviewNextBtn').click();
+  t.$('yearReviewNextBtn').click();
+  assert.match(t.slide().text, /^Lieblingsgegner Oma Gerda 37 Partien zusammen.*Stammtisch-Partien ab Jahresbeginn, alle anderen gezählt seit dem 17\. Oktober\.$/);
+  while (t.slide().kicker !== 'Dein Stammtisch') t.$('yearReviewNextBtn').click();
+  assert.doesNotMatch(t.slide().text, /Gezählt seit/, 'every Stammtisch game of the year is in it');
+  while (t.slide().kicker !== 'Gegen die Bots') t.$('yearReviewPrevBtn').click();
+  assert.match(t.slide().text, /Gezählt seit dem 17\. Oktober\.$/, 'the bots still start at the counter');
+  await t.flush();
+  assert.deepStrictEqual(t.errors, []);
+});
+
 test('keys, the left third of the card and the bot rows; the cat keeps its costume for the end', async (tc) => {
   const t = boot(tc);
   t.profiles();
