@@ -1905,8 +1905,8 @@ async function fanOut() {
         }
         if (/^boss-/.test(sc)) {
           // A boss floor (--floor 10|15|20, default 10): boss-intro (the entrance, frozen at --film ms,
-          // default 900), boss-play (--turns N of my turns), boss-pop (a chip tapped, --tap for another),
-          // boss-hit / -strike / -claws / -curse (that effect, frozen at --film ms after its state),
+          // default 3300: the full picture), boss-play (--turns N of my turns), boss-pop (a chip tapped,
+          // --tap for another), boss-hit / -strike / -claws / -curse (that effect, frozen at --film ms after its state),
           // boss-rage (the first enraged state), boss-cats (a cat down), boss-roundend, boss-gameover.
           const stage = Number(arg('floor', 10));
           const { states, outcome } = bossFight(stage);
@@ -1946,7 +1946,7 @@ async function fanOut() {
           }
           inject({ type: 'state', state: states[fx ? at - 1 : at] });
           if (what === 'gameover' && outcome) inject({ type: 'towerResult', ...outcome, clearMargin: 100, progress: null, xp: 0 });
-          await page.waitForTimeout(what === 'intro' ? Number(arg('film', 900)) : 1800);
+          await page.waitForTimeout(what === 'intro' ? Number(arg('film', 3300)) : 1800);
           if (fx) {
             inject({ type: 'state', state: states[at] });
             await page.waitForTimeout(Number(arg('film', 150)));

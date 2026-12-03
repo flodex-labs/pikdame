@@ -14,7 +14,8 @@
   const NBSP = ' ';
   // The effect of one hit ends within this; only the number lingers.
   const FX_MS = 400;
-  const INTRO_MS = 1750; // + the fade: under two seconds before the first card
+  // + the 0.24 s fade: about 4.5 s, every time; the CSS beats (--bi-*) are all in a second before.
+  const INTRO_MS = 4300;
 
   const BOSSES = {
     jack: { rank: ['B', 'J'], suit: 'diamond', name: ['Karo-Bube', 'Jack of Diamonds'] },
@@ -487,9 +488,12 @@
     // --- Entrance -------------------------------------------------------------
     let introNode = null;
     let introTimer = null;
-    function closeIntro(fast) {
+    let introAt = 0;
+    const note = (text) => { try { if (ctx.note) ctx.note(text); } catch (e) { /* diagnostics only */ } };
+    function closeIntro(fast, why = fast ? 'fast' : 'timer') {
       const n = introNode;
       if (!n) return;
+      note(`boss intro close ${why} ${Math.round(Date.now() - introAt)}ms${typeof document !== 'undefined' && document.hidden ? ' hidden' : ''}`);
       introNode = null;
       clearTimeout(introTimer);
       n.classList.add(fast ? 'leaveFast' : 'leave');
@@ -519,10 +523,12 @@
         `<span class="biBoss">${iconHtml('heart')}<b>${view.maxHp}</b></span>` +
         (guards ? `<span class="biCats">${iconHtml('cat')}<b>${guards}${NBSP}${TIMES}${NBSP}${view.adds[0].maxHp}</b></span>` : '') + '</p></div></div>' +
         `<p class="biSkip">${esc(L('Tippen zum Überspringen', 'Tap to skip'))}</p>`;
-      o.addEventListener('click', () => closeIntro(true));
+      o.addEventListener('click', (ev) => closeIntro(true, `tap ${ev.pointerType || ev.type}${ev.isTrusted ? '' : ' synthetic'}`));
       document.body.appendChild(o);
       introNode = o;
-      introTimer = setTimeout(() => closeIntro(false), INTRO_MS);
+      introAt = Date.now();
+      note(`boss intro open ${view.id} floor ${info.stage}${still ? ' still' : ''}`);
+      introTimer = setTimeout(() => closeIntro(false, 'timer'), INTRO_MS);
       return true;
     }
 

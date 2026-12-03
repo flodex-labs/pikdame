@@ -45,10 +45,16 @@ deleted) and opens or updates the pull request **Release vX.Y.Z**:
 | major (`<!-- bump: major -->` in a fragment) | no auto-merge: label `needs-review`, review request to the owner |
 | up to v2.71.0 (transition) | no auto-merge: the number may still belong to an open pull request from before the fragments — merge those first, or the release PR by hand |
 
-Its merge is an ordinary push to `main` with a new, untagged version, so
-`release.yml` tags, publishes and deploys exactly as before. The same holds
-for the last pull requests that still bump the version themselves
-(transition, up to v2.71.0).
+Its merge is an ordinary push to `main` with a new, untagged version: once CI
+is green for that commit, `release.yml` (a `workflow_run` after CI, so a red
+`main` never releases) tags, publishes and deploys exactly as before. CI skips
+its heavy jobs on this PR when the diff is only version, `CHANGELOG.md` and
+deleted fragments (`scripts/release-only-diff.js`); the release commit on
+`main` is skipped the same way, but only once CI on its parent commit
+succeeded (the check waits up to 15 min for it; a failed or missing parent run
+means a full run). The same holds for the
+last pull requests that still bump the version themselves (transition, up to
+v2.71.0).
 
 ### One-time setup
 

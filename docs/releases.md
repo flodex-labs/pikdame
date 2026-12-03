@@ -14,7 +14,7 @@ flowchart TB
   P --> M["meta<br/>version from package.json<br/>tag exists already?"]
   M -- "new version" --> R["release<br/>git tag · GitHub release<br/>notes from CHANGELOG.md"]
   M -- "known version" --> X([nothing to do])
-  R --> D["docker<br/>amd64 and arm64, each on a native runner"]
+  R --> D["docker<br/>amd64"]
   D --> DM["docker-manifest<br/>one image, version tags,<br/>signed provenance → GHCR"]
   R --> H["helm-chart<br/>OCI artifact → GHCR"]
   DM --> Y["deploy<br/>SSH to the host, pull, up -d"]
@@ -23,7 +23,7 @@ flowchart TB
 **➡️ [All releases on GitHub](https://github.com/floriandeutsch89/pikdame/releases)**
 
 One container image is published to the GitHub Container Registry on every
-release, for **amd64 and arm64** (so a Raspberry Pi with a 64-bit OS works too):
+release, for **amd64**:
 
 ```bash
 docker pull ghcr.io/floriandeutsch89/pikdame:latest

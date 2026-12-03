@@ -81,10 +81,18 @@ other table and on a stale cached page without the module).
   `lifeRule`). Landscape beside the cats: icons only, the tap still explains.
 - **My life** sits where the score sits (`renderMyLife` into `#myScore`); the
   floor card and its start card are not shown on a boss floor.
-- **Entrance** (`playIntro`): before the first card, under two seconds
-  (`INTRO_MS` plus the fade), a tap skips it. It is the one deliberate exception
-  to "never stop the game for a show" (#513) and lies before the first move; the
-  cut reveal waits for it (`bossIntroAhead`).
+- **Entrance** (`playIntro`): before the first card, about 4.5 s every time
+  (`INTRO_MS`, 4.3 s, plus the 0.24 s fade), a tap skips it at any moment. Its
+  beats are custom properties on `.bossIntro`: the alarm pulses while the card
+  spins in (0.35 s), then the name (1.1 s), the rule (1.8 s) and life against
+  life (2.45 s); everything is in by 3.15 s, so the full picture holds still
+  for over a second before it fades (a contract test keeps that second).
+  Reduced motion shows the whole picture at once. It is the one deliberate
+  exception to "never stop the game for a show" (#513) and lies before the
+  first move. Nothing plays under it: the player moves first on every floor,
+  the deal is seeded (the cut is automatic) and there is no turn clock, so the
+  server just waits for the first draw. The cut reveal (`bossIntroAhead`) and
+  the round's toast (`toastAfterIntro`, the last one wins) wait and follow it.
 - **Hits** (`playEffects`): the events after the last seen `seq`, once. My
   strike is one blade over the portrait (two on a combo), the boss's hit a blade
   over my hand, a scratch three claws, the curse a wisp from the queen's card;

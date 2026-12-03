@@ -42,7 +42,7 @@ bot-owned branch `release/next` (`.github/workflows/release-pr.yml`):
 `CHANGELOG.md` section, and deletes them. Minor and patch releases merge
 themselves once CI is green; a major release (only with
 `<!-- bump: major -->` in a fragment) waits for a review. That merge is the
-release: `release.yml` tags the version, publishes the image and the chart,
+release: once CI is green on `main`, `release.yml` tags the version, publishes the image and the chart,
 and deploys ({doc}`../releases`).
 
 ```bash

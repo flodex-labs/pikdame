@@ -19,6 +19,10 @@ on:
         description: Version expected on /statusz afterwards (without "v")
         type: string
         required: false
+      sha:
+        description: Commit to deploy (default - the caller's github.sha)
+        type: string
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -45,10 +49,10 @@ jobs:
           VERSION="${{ inputs.version }}"
           if [ -z "$VERSION" ]; then
             # Manual run: whatever package.json on this commit says.
-            VERSION=$(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/package.json" | jq -r .version)
+            VERSION=$(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ inputs.sha || github.sha }}/package.json" | jq -r .version)
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Deploying commit ${{ github.sha }}, expecting v$VERSION"
+          echo "Deploying commit ${{ inputs.sha || github.sha }}, expecting v$VERSION"
 
       # Prod host's SSH is open on Tailscale only (same path as beta.yml).
       - name: Join the tailnet
@@ -80,7 +84,7 @@ jobs:
               -o ConnectTimeout=20 -o ServerAliveInterval=30 \
               -p "${{ vars.DEPLOY_PORT || '22' }}" \
               "${{ vars.DEPLOY_USER || 'deploy' }}@${{ vars.DEPLOY_HOST }}" \
-              "${{ github.sha }}"
+              "${{ inputs.sha || github.sha }}"
 
       - name: Wait for the new version on /statusz
         if: vars.DEPLOY_URL != ''
