@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.147.3] - 2026-12-03
+
+### Changed
+- Das Docker-Image gibt es nur noch für amd64 (arm64, etwa für Raspberry Pi, entfällt)
+
 ## [2.147.2] - 2026-12-03
 
 ### Fixed
