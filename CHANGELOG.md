@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.148.2] - 2026-12-03
+
+### Fixed
+- Boss-Auftritt: Auf dem iPhone brach er nach etwa einer Sekunde ab und die Seite startete neu (Vorspann). Der Wirbel braucht jetzt rund ein Sechstel des Grafikspeichers.
+
 ## [2.148.1] - 2026-12-03
 
 ### Changed
