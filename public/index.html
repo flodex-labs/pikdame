@@ -1425,6 +1425,12 @@
                 <span class="prefText"><span class="prefLabel">Zuglicht</span><span class="prefSub">Ein Lichtschein zeigt, wer am Zug ist</span></span>
                 <input type="checkbox" id="turnLightCheckbox" class="settingsCheckbox" />
               </label>
+              <!-- Off: no bet card at the round start; the round sheet still shows the others' bets (client.js setRoundBet). -->
+              <label class="prefRow" for="roundBetCheckbox">
+                <svg class="icon prefIcon" aria-hidden="true"><use href="#i-spade"/></svg>
+                <span class="prefText"><span class="prefLabel">Rundenwette</span><span class="prefSub">Wer wird mit der Pik Dame erwischt?</span></span>
+                <input type="checkbox" id="roundBetCheckbox" class="settingsCheckbox" />
+              </label>
               <!-- Off: boss floors start without the entrance, hits only move the life bars (client.js setBossFx). -->
               <label class="prefRow" for="bossFxCheckbox">
                 <svg class="icon prefIcon" aria-hidden="true"><use href="#i-swords"/></svg>

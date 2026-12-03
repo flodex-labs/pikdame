@@ -9,6 +9,7 @@ const path = require('path');
 
 const {
   xpForGame,
+  XP_BET_HIT,
   levelFromXp,
   seasonForDate,
   questsForDate,
@@ -58,6 +59,16 @@ test('xpForGame: base for finishing, bonus for winning, slope from the score', (
   assert.equal(xpForGame(rec, 'p1'), 160);
   // loser: 10 base + 0 win + round(400/10) = 50
   assert.equal(xpForGame(rec, 'p2'), 50);
+});
+
+test('xpForGame pays 10 per bet hit', () => {
+  const rec = { winnerId: 'p2', finalTotals: { p1: 100 } };
+  const plain = xpForGame(rec, 'p1');
+  assert.equal(XP_BET_HIT, 10);
+  assert.equal(xpForGame({ ...rec, betHits: { p1: 3 } }, 'p1'), plain + 30);
+  assert.equal(xpForGame({ ...rec, betHits: { p2: 3 } }, 'p1'), plain, 'other seat hits do not count');
+  assert.equal(xpForGame({ ...rec, betHits: { p1: -2 } }, 'p1'), plain);
+  assert.equal(xpForGame({ ...rec, betHits: { p1: 'x' } }, 'p1'), plain);
 });
 
 test('xpForGame: a negative final total never costs experience', () => {

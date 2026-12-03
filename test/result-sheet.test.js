@@ -178,6 +178,188 @@ test('result sheet: sort toggle switches to seat order and is remembered per dev
   assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
 });
 
+// Round bet: the sheet says who bet on whom (state.lastRoundBets, public from the round end on).
+function betState() {
+  const st = roundEndState();
+  // A second human at the table: Horst sits there himself.
+  Object.assign(st.players[2], { isBot: false, botDifficulty: undefined });
+  st.lastRoundBets = [{ playerId: 'p1', target: 'b2', hit: true }, { playerId: 'b2', target: 'nobody', hit: false }];
+  return st;
+}
+function showSheet(sock, st, me = 'p1') {
+  sock._emit('message', { data: JSON.stringify({ type: 'joined', playerId: me, playerToken: 't', sessionCode: 'ABCD' }) });
+  sock._emit('message', { data: JSON.stringify({ type: 'state', state: st }) });
+}
+const rowOf = (doc, name) => [...doc.querySelectorAll('#resultBody .resultRow')]
+  .find((r) => r.querySelector('.resultName').textContent.trim().startsWith(name));
+
+test('round sheet shows who bet on whom', async (t) => {
+  const { window, errors, ws } = boot();
+  t.after(() => window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  showSheet(ws(), betState());
+  const doc = window.document;
+
+  assert.equal(doc.querySelectorAll('#resultBody .resultBet').length, 2, 'one line per betting human, none for a bot');
+  const myRow = rowOf(doc, 'Flo');
+  const mine = myRow.querySelector('.resultBet');
+  assert.ok(mine.classList.contains('hit') && !mine.classList.contains('miss'));
+  assert.match(mine.textContent, /tippte auf Horst/);
+  assert.match(mine.querySelector('.resultBetXp').textContent, /^\+10\sEP$/, 'my own hit names its XP');
+  assert.equal(mine.querySelector('use').getAttribute('href'), '#i-check');
+  assert.equal(mine.querySelector('svg.icon').getAttribute('aria-hidden'), 'true');
+  assert.match(mine.querySelector('.visuallyHidden').textContent, /Richtig/, 'hit or miss is said in words too, not by the icon alone');
+  // Inside the row, below its name line; the folded breakdown stays the row's last line.
+  const kids = [...myRow.children];
+  assert.ok(kids.indexOf(mine) > kids.indexOf(myRow.querySelector('.resultRowTop')));
+  assert.ok(kids[kids.length - 1].matches('details.resultBreakdown'));
+
+  const other = rowOf(doc, 'Horst').querySelector('.resultBet');
+  assert.ok(other.classList.contains('miss') && !other.classList.contains('hit'));
+  assert.match(other.textContent, /tippte auf niemanden/);
+  assert.equal(other.querySelector('.resultBetXp'), null, 'a miss pays nothing');
+  assert.equal(other.querySelector('use').getAttribute('href'), '#i-close');
+  assert.match(other.querySelector('.visuallyHidden').textContent, /Daneben/);
+  for (const bot of ['Klaus', 'Maria']) assert.equal(rowOf(doc, bot).querySelector('.resultBet'), null);
+  // .hasBet is what the landscape layout hangs on: set exactly on the rows with a line.
+  assert.deepEqual([...doc.querySelectorAll('#resultBody .resultRow.hasBet .resultName')].map((n) => n.textContent.trim()).sort(), ['Flo', 'Horst']);
+
+  // A re-sort rebuilds the rows: the lines come back in the same rows.
+  doc.querySelector('#resultBody .resultSortBtn[data-mode="seat"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(doc.querySelectorAll('#resultBody .resultBet').length, 2);
+  assert.match(rowOf(doc, 'Flo').querySelector('.resultBet').textContent, /tippte auf Horst/);
+  assert.match(rowOf(doc, 'Horst').querySelector('.resultBet').textContent, /tippte auf niemanden/);
+  assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+});
+
+test('round sheet: XP only on my own hit, a bet on oneself says so, English copy', async (t) => {
+  const seen = boot();
+  t.after(() => seen.window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  const st = betState();
+  st.lastRoundBets = [{ playerId: 'p1', target: 'b1', hit: true }, { playerId: 'b2', target: 'b2', hit: true }];
+  showSheet(seen.ws(), st, 'b2'); // Horst looks at the sheet
+  const doc = seen.window.document;
+  assert.equal(rowOf(doc, 'Flo').querySelector('.resultBetXp'), null, 'another seat\'s hit shows no XP');
+  assert.match(rowOf(doc, 'Flo').querySelector('.resultBet').textContent, /tippte auf Klaus/);
+  assert.match(rowOf(doc, 'Horst').querySelector('.resultBet').textContent, /tippte auf sich selbst/);
+  assert.ok(rowOf(doc, 'Horst').querySelector('.resultBetXp'));
+  assert.deepEqual(seen.errors, [], `Client-Fehler: ${seen.errors.join(' | ')}`);
+
+  const en = boot({ pikdame_lang: 'en' });
+  t.after(() => en.window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  st.lastRoundBets = [{ playerId: 'p1', target: 'p1', hit: false }, { playerId: 'b2', target: 'nobody', hit: true }];
+  showSheet(en.ws(), st, 'b2');
+  const enDoc = en.window.document;
+  assert.match(rowOf(enDoc, 'Flo').querySelector('.resultBet').textContent, /bet on themselves/);
+  assert.match(rowOf(enDoc, 'Horst').querySelector('.resultBet').textContent, /bet on nobody/);
+  assert.match(rowOf(enDoc, 'Horst').querySelector('.resultBetXp').textContent, /^\+10\sXP$/);
+  assert.deepEqual(en.errors, [], `Client-Fehler: ${en.errors.join(' | ')}`);
+});
+
+// "You bet on me?": the seat that was bet on reads "dich", everybody else the name.
+test('round sheet: a bet on the viewer reads "auf dich" / "on you", never the own name', async (t) => {
+  const st = betState(); // Flo bet on Horst, Horst on nobody
+  const target = boot();
+  t.after(() => target.window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  showSheet(target.ws(), st, 'b2'); // Horst, the target, looks
+  const line = rowOf(target.window.document, 'Flo').querySelector('.resultBetText').textContent;
+  assert.equal(line, 'tippte auf dich');
+  assert.ok(!line.includes('Horst'));
+  assert.deepEqual(target.errors, [], `Client-Fehler: ${target.errors.join(' | ')}`);
+
+  const en = boot({ pikdame_lang: 'en' });
+  t.after(() => en.window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  showSheet(en.ws(), st, 'b2');
+  assert.equal(rowOf(en.window.document, 'Flo').querySelector('.resultBetText').textContent, 'bet on you');
+
+  // My own bet on myself stays "sich selbst": the bettor's self-bet comes first.
+  const self = boot();
+  t.after(() => self.window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  st.lastRoundBets = [{ playerId: 'b2', target: 'b2', hit: false }, { playerId: 'p1', target: 'b1', hit: false }];
+  showSheet(self.ws(), st, 'b2');
+  assert.equal(rowOf(self.window.document, 'Horst').querySelector('.resultBetText').textContent, 'tippte auf sich selbst');
+  // A third seat's bet on somebody else keeps the name.
+  assert.equal(rowOf(self.window.document, 'Flo').querySelector('.resultBetText').textContent, 'tippte auf Klaus');
+});
+
+// jsdom loads no style.css: the landscape layout is a source contract (measured with ui-shots roundend-bets).
+test('result sheets at ~400 px: the bet line sits beside the name, in the last landscape block', () => {
+  const css = fs.readFileSync(path.join(pub, 'style.css'), 'utf8');
+  const last = css.slice(css.lastIndexOf('@media (orientation: landscape) and (max-height: 540px)'));
+  assert.ok(last.includes('.resultRow.hasBet > .resultRowTop { display: contents; }'), 'rank, name, total and delta become cells of the row');
+  assert.ok(last.includes('.resultRow.hasBet > .resultBet { grid-area: 1 / 4;'), 'the line shares their line');
+  // .resultBet, .resultBetText, .resultBetXp: every rule of the line.
+  const betRules = css.match(/[^{}]*\.resultBet\w*[^{]*\{[^}]*\}/g) || [];
+  assert.ok(betRules.length >= 6, `${betRules.length} rules for the line`);
+  for (const name of ['.resultBetText', '.resultBetXp']) assert.ok(betRules.some((r) => r.includes(name)), `${name} is covered`);
+  for (const rule of betRules) {
+    assert.ok(!/background|#[0-9a-f]{3,8}\b|rgba?\(/i.test(rule.slice(rule.indexOf('{'))), `sheet colours only, no surface of its own: ${rule.trim()}`);
+  }
+});
+
+function gameOverBetState() {
+  const st = betState(); // the last round's bets are still in the state when the match ends
+  return Object.assign(st, {
+    phase: 'gameOver', totals: { p1: 880, b1: 1045, b2: 610, b3: 320 },
+    scoreHistory: [{ round: 1, totals: { p1: 880, b1: 1045, b2: 610, b3: 320 } }],
+    gameOverInfo: { winnerId: 'b1', totalTurns: 90, totalRounds: 1, highlights: [] },
+  });
+}
+
+test('no bets, no line', async (t) => {
+  for (const base of [betState, gameOverBetState]) {
+    for (const bets of [[], undefined]) {
+      const { window, errors, ws } = boot();
+      t.after(() => window.close());
+      await new Promise((r) => setTimeout(r, 10));
+      const st = base();
+      if (bets) st.lastRoundBets = bets; else delete st.lastRoundBets; // a state from a server before the feature
+      showSheet(ws(), st);
+      assert.equal(window.document.querySelectorAll('#resultBody .resultRow').length, 4);
+      assert.equal(window.document.querySelectorAll('.resultBet').length, 0, `${st.phase}, lastRoundBets ${JSON.stringify(bets)}`);
+      assert.equal(window.document.querySelectorAll('.resultRow.hasBet').length, 0);
+      assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+    }
+  }
+});
+
+// The round that ends the match has no round sheet of its own: its bets show here.
+test('game-over sheet shows the last round\'s bets', async (t) => {
+  const { window, errors, ws } = boot();
+  t.after(() => window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  showSheet(ws(), gameOverBetState());
+  const doc = window.document;
+  assert.equal(doc.querySelectorAll('#resultBody .resultRank').length, 4, 'the game-over rows');
+  assert.equal(doc.querySelectorAll('#resultBody .resultBet').length, 2, 'one line per betting human');
+
+  const mine = rowOf(doc, 'Flo').querySelector('.resultBet');
+  assert.ok(mine.classList.contains('hit') && !mine.classList.contains('miss'));
+  assert.equal(mine.querySelector('.resultBetText').textContent, 'tippte auf Horst');
+  assert.match(mine.querySelector('.resultBetXp').textContent, /^\+10\sEP$/);
+  assert.equal(mine.querySelector('use').getAttribute('href'), '#i-check');
+  const kids = [...rowOf(doc, 'Flo').children];
+  assert.ok(kids.indexOf(mine) > kids.indexOf(rowOf(doc, 'Flo').querySelector('.resultRowBar')), 'below the bar, as on the round sheet');
+
+  const other = rowOf(doc, 'Horst').querySelector('.resultBet');
+  assert.ok(other.classList.contains('miss') && !other.classList.contains('hit'));
+  assert.equal(other.querySelector('.resultBetText').textContent, 'tippte auf niemanden');
+  assert.equal(other.querySelector('.resultBetXp'), null, 'XP only on my own hit');
+  assert.equal(other.querySelector('use').getAttribute('href'), '#i-close');
+  for (const bot of ['Klaus', 'Maria']) assert.equal(rowOf(doc, bot).querySelector('.resultBet'), null);
+  assert.deepEqual([...doc.querySelectorAll('#resultBody .resultRow.hasBet .resultName')].map((n) => n.textContent.trim()).sort(), ['Flo', 'Horst']);
+
+  // The sort switch rebuilds the rows here too.
+  doc.querySelector('#resultBody .resultSortBtn[data-mode="seat"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(doc.querySelectorAll('#resultBody .resultBet').length, 2);
+  assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+});
+
 test('identity chip: avatar opens the progress sheet, name still edits; streak sits with the daily tasks', async (t) => {
   const { window, errors, ws } = boot({ pikdame_player_name: 'Flo' });
   t.after(() => window.close());
@@ -211,9 +393,9 @@ test('identity chip: avatar opens the progress sheet, name still edits; streak s
 });
 
 test('progress sheet: XP rules shown in the client match game/Progression.js', () => {
-  const { xpForGame, xpForTowerStage, XP_TOWER_CROWN } = require('../game/Progression');
+  const { xpForGame, xpForTowerStage, XP_TOWER_CROWN, XP_BET_HIT } = require('../game/Progression');
   const src = fs.readFileSync(path.join(pub, 'client.js'), 'utf8');
-  const m = src.match(/const XP_RULES = \{ base: (\d+), win: (\d+), perPoints: (\d+), towerFirstStar: (\d+), towerCrown: (\d+) \};/);
+  const m = src.match(/const XP_RULES = \{ base: (\d+), win: (\d+), perPoints: (\d+), towerFirstStar: (\d+), towerCrown: (\d+), betHit: (\d+) \};/);
   assert.ok(m, 'XP_RULES literal found in client.js');
   const rec = (won, score) => ({ winnerId: won ? 'p' : 'x', finalTotals: { p: score } });
   const base = xpForGame(rec(false, 0), 'p');
@@ -222,6 +404,7 @@ test('progress sheet: XP rules shown in the client match game/Progression.js', (
   assert.equal(Number(m[3]), 1000 / (xpForGame(rec(false, 1000), 'p') - base));
   assert.equal(Number(m[4]), xpForTowerStage(0, 1), 'Kartenhaus: the first star of a floor');
   assert.equal(Number(m[5]), XP_TOWER_CROWN, 'Kartenhaus: a crowned month');
+  assert.equal(Number(m[6]), XP_BET_HIT, 'round bet: a correct guess');
 });
 
 test('"Aufgaben": puzzle and challenge tiles show today\'s status; daily goals sit below', async (t) => {
@@ -274,5 +457,17 @@ test('"Meine Partien": summary, place badge, opponents with bot level, tap opens
   box.querySelector('.histCard').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   assert.ok(box.querySelector('.histDetail .scoreChart'), 'chart of the opened game');
   assert.equal(box.querySelectorAll('.histStandings li').length, 2);
+  assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
+});
+
+test('round sheet on a public server: no XP promised for a hit', async (t) => {
+  const { window, errors, ws } = boot();
+  t.after(() => window.close());
+  await new Promise((r) => setTimeout(r, 10));
+  ws()._emit('message', { data: JSON.stringify({ type: 'profiles', players: [], publicMode: true }) });
+  showSheet(ws(), betState());
+  const mine = rowOf(window.document, 'Flo').querySelector('.resultBet');
+  assert.ok(mine.classList.contains('hit'));
+  assert.equal(mine.querySelector('.resultBetXp'), null, 'public mode books no XP');
   assert.deepEqual(errors, [], `Client-Fehler: ${errors.join(' | ')}`);
 });

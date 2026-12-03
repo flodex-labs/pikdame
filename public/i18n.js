@@ -31,6 +31,8 @@ window.I18N_STATIC = {
   'Deine Karten gleiten in die Auslage': 'Your cards glide into your melds',
   'Zuglicht': 'Turn light',
   'Ein Lichtschein zeigt, wer am Zug ist': 'A soft light shows whose turn it is',
+  'Rundenwette': 'Round bet',
+  'Wer wird mit der Pik Dame erwischt?': 'Who gets caught with the Queen of Spades?',
   'Boss-Effekte': 'Boss effects',
   'Haustier': 'Pet',
   'Liegt bei dir am Tisch': 'Lies beside you at the table',

@@ -3077,6 +3077,11 @@ wss.on('connection', (ws, req) => {
         if (game.tutorialMode && typeof msg.status === 'string') game.tutorialStep(playerId, msg.step, msg.status);
         break;
       }
+      case 'roundBet': {
+        // Round bet: a refused guess is never answered (nothing to learn from probing).
+        if (typeof msg.target === 'string' && game.placeBet(playerId, msg.target)) game.broadcastState();
+        break;
+      }
       case 'emote': {
         // Emotes: short reactions to the whole table. Whitelist (game/Emotes.js)
         // + own rate limit (1 emote / 1.5 s) so nobody floods the table.

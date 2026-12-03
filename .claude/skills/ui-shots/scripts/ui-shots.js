@@ -96,6 +96,12 @@
 // table-queen: the table of --state, then an opponent lays out the Queen of Spades: her announcement.
 // --birthday: every table state carries the server's flag (someone seated has a birthday today):
 // the cake in the felt; with --occasion <holiday> too, it shows which mark wins.
+// bet: the round bet card on a round just dealt (engine state, the bet window open), then folded by a
+// real tap on a seat (the round quote follows), then reopened: the pick marked. bet-melds: the card
+// over melds the bots laid before my first move. --bet-case crowd: three humans with long names;
+// --bet-case off: "Rundenwette" switched off (the same table without the card, to compare the regions).
+// roundend-bets / gameover-bets: the round sheet and the game-over sheet with the last round's bets revealed
+// (--bet-case crowd: four humans, every form of the line).
 'use strict';
 // The tower scenes play engine games with a human seat: those are no human moves for training.
 process.env.PIKDAME_LOG_GAMES = '0';
@@ -286,6 +292,19 @@ const BASE_STATE = {
 };
 const ROUND_END = { ...BASE_STATE, phase: 'roundEnd', totals: SCORE_HISTORY[2].totals,
   lastRoundResult: { p1: mk(-45), b1: mk(270, true), b2: mk(110), b3: mk(-35) } };
+// roundend-bets / gameover-bets: a result sheet with the last round's bets revealed. Oma Gerda sits in Horst's
+// seat; I hit, she missed (on me: "auf dich"). --bet-case crowd: four humans, a long name, all four bet (every
+// form of the line) and I was caught with the Queen myself: her chip, the bet and its XP share my row.
+const withBets = (base, crowd) => {
+  const names = crowd ? { b1: 'Oma Gerda', b2: 'Maximilian-Alexan', b3: 'Wilhelmine' } : { b2: 'Oma Gerda' };
+  const human = (p) => (names[p.id] ? { ...p, name: names[p.id], isBot: false, botDifficulty: undefined } : p);
+  return { ...base, players: PLAYERS.map(human),
+    lastRoundStats: BASE_STATE.lastRoundStats.map((s) => (names[s.id] ? { ...s, name: names[s.id] } : crowd ? { ...s, pikDameCount: 1 } : s)),
+    lastRoundBets: crowd
+      ? [{ playerId: 'p1', target: 'b2', hit: true }, { playerId: 'b1', target: 'nobody', hit: false },
+        { playerId: 'b2', target: 'b2', hit: true }, { playerId: 'b3', target: 'p1', hit: true }]
+      : [{ playerId: 'p1', target: 'b3', hit: true }, { playerId: 'b2', target: 'p1', hit: false }] };
+};
 const GAME_OVER = { ...BASE_STATE, phase: 'gameOver', roundNumber: 6, totals: { p1: 880, b1: 1045, b2: 610, b3: 320 },
   scoreHistory: [...SCORE_HISTORY, { round: 4, totals: { p1: 480, b1: 700, b2: 380, b3: 190 } },
     { round: 5, totals: { p1: 700, b1: 820, b2: 500, b3: 260 } }, { round: 6, totals: { p1: 880, b1: 1045, b2: 610, b3: 320 } }],
@@ -385,6 +404,7 @@ const YEAR_REVIEW = { ...require(path.join(ROOT, 'game', 'YearReviewMail')).samp
 // Rewrite server -> client messages so the lobby shows the mock profile.
 // --puzzle-kind turn|out: today's puzzle message carries a puzzle of that kind.
 let puzzleKind = null;
+let betScene = null; // scenes bet*: the state on the table; a roundBet is answered as the server would
 let mockToday = null; // the server's day, to answer a re-dated meld check as 'today'
 let puzzleSolved = false; // scene puzzle-solved: today solved first try, a perfect run of 4
 function kindPuzzle(kind) {
@@ -520,6 +540,32 @@ function tableState() {
   }
   g.destroy();
   return st;
+}
+// bet: a round just dealt, my bet window open. melds: the bots moved first and laid melds (the first
+// seed where they do), I have not drawn yet. Serialised as the wire would; Math.random is seeded, so
+// every view and run seats the same bots (their names decide how the choices wrap).
+function betState(melds = false) {
+  const GM = require(path.join(ROOT, 'game', 'GameManager'));
+  const realRandom = Math.random;
+  let s = 20261203;
+  Math.random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  try { return betDeal(GM, melds); } finally { Math.random = realRandom; }
+}
+function betDeal(GM, melds) {
+  for (let seed = 7; seed < 400; seed++) {
+    const g = new GM(() => {}, { deckSeed: seed });
+    g.maybeRunBotTurn = () => {}; // the turns are driven here (CLAUDE.md: bot timer off)
+    g.addOrReconnectPlayer('p1', ME);
+    g.fillWithBots();
+    g.startNewRound();
+    if (g.phase === 'cutting') g.performCut(g.cutterId, 0.5);
+    for (let guard = 0; melds && g.phase === 'playing' && g.currentPlayer().id !== 'p1' && guard < 8; guard++) g.runBotTurn(g.currentPlayer().id);
+    const st = JSON.parse(JSON.stringify(g.publicState('p1')));
+    g.destroy();
+    if (st.phase !== 'playing' || !st.bet || !st.bet.open) continue;
+    if (!melds || new Set(st.tableMelds.map((m) => m.ownerId)).size >= 2) return { ...st, lastCutReveal: null };
+  }
+  throw new Error('no deal for the bet scene');
 }
 // turns: a real engine game turn by turn, as the server sends it to p1 (one state per turn; my own
 // turns are played by the bot). Seeded, so a before (SHOTS_ROOT=main) and an after see the same game.
@@ -975,6 +1021,12 @@ async function fanOut() {
           }
           // The injected puzzle is another day's hand: ask the server about that day.
           if (msg && msg.type === 'checkPuzzleMeld' && puzzleKind) { srv.send(JSON.stringify({ ...msg, date: kindPuzzle(puzzleKind).date })); return; }
+          // The mock table is no session of the server: the bet's answer (a fresh state) comes from here.
+          if (msg && msg.type === 'roundBet' && betScene) {
+            betScene = { ...betScene, bet: { open: true, target: msg.target } };
+            ws.send(JSON.stringify({ type: 'state', state: betScene }));
+            return;
+          }
           srv.send(m);
         });
       });
@@ -1569,6 +1621,47 @@ async function fanOut() {
           await page.waitForTimeout(200);
           await shot(sc);
         }
+        // Round bet: the card on a round just dealt, folded by a real tap (the held round quote follows),
+        // reopened with the pick marked; bet-melds: over melds laid before my first move. A fresh page each.
+        if (sc === 'bet' || sc === 'bet-melds') {
+          const st = betState(sc === 'bet-melds');
+          if (arg('bet-case', '') === 'crowd') {
+            const names = ['Maximilian-Alexan', 'Oma Gerda', 'Wilhelmine'];
+            st.players.filter((p) => p.id !== 'p1').forEach((p, i) => Object.assign(p, { isBot: false, controlledByBot: false, name: names[i], botDifficulty: undefined }));
+          }
+          betScene = st;
+          const off = arg('bet-case', '') === 'off'; // "Rundenwette" off: the same table without the card
+          await page.evaluate((isOff) => {
+            try {
+              localStorage.removeItem('pikdame_last_session');
+              if (isOff) localStorage.setItem('pikdame_round_bet', '0'); else localStorage.removeItem('pikdame_round_bet');
+            } catch (e) { /* blocked */ }
+          }, off);
+          await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'networkidle' });
+          await page.waitForTimeout(1200);
+          await toTable(st);
+          const tag = `${sc}${arg('bet-case', '') ? `-${arg('bet-case', '')}` : ''}`;
+          const fit = async (name) => {
+            const r = await page.evaluate(() => {
+              const box = (e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) }; };
+              const card = document.getElementById('betCard');
+              const melds = document.getElementById('melds');
+              return { card: card && box(card), melds: box(melds), scrolls: melds.scrollHeight - melds.clientHeight, piles: box(document.getElementById('centerPiles')), hand: box(document.getElementById('handWrapper')) };
+            });
+            console.log(`bet [${vn}] ${name}: ${r.card ? `card ${r.card.w}x${r.card.h} at ${r.card.top}-${r.card.bottom}` : 'no card'}, melds ${r.melds.top}-${r.melds.bottom} (scrolls ${r.scrolls} px), piles from ${r.piles.top}, hand from ${r.hand.top}`);
+          };
+          await fit(tag);
+          await shot(tag);
+          if (sc === 'bet' && !off) {
+            const pick = st.players.filter((p) => p.id !== 'p1')[1].id;
+            await page.click(`#betCard .betChoice[data-target="${pick}"]`); await page.waitForTimeout(500);
+            await fit(`${tag}-folded`);
+            await shot(`${tag}-folded`);
+            await page.click('#betCard .betFold'); await page.waitForTimeout(400);
+            await shot(`${tag}-picked`);
+          }
+          betScene = null;
+        }
         // Table pets (public/pet.js): my cat beside the piles, then stroked (a real pointer on it: it purrs where it is).
         // --pets-case crowd: a full table of humans with long names, one of them dropped out; --pets-mood asleep|turn.
         // Every run measures: the pet must lie on nothing and stay inside the piles strip / the tray (prints "pets: ...").
@@ -2001,8 +2094,10 @@ async function fanOut() {
             ...(atStammtisch ? { stammtisch: { code: 'STMOCK1', name: STAMMTISCH.name } } : {}) });
           const challenge = sc === 'gameover-challenge';
           const over = { 'gameover-win': GAME_OVER_WIN, 'gameover-team': TEAM_GAME_OVER, 'gameover-team-win': TEAM_GAME_OVER_WIN,
-            'gameover-team-rivals': TEAM_GAME_OVER_RIVALS, 'gameover-team-stammtisch': TEAM_GAME_OVER_WIN }[sc] || GAME_OVER;
-          const roundEnd = sc === 'roundend-team' ? TEAM_ROUND_END : ROUND_END;
+            'gameover-team-rivals': TEAM_GAME_OVER_RIVALS, 'gameover-team-stammtisch': TEAM_GAME_OVER_WIN,
+            'gameover-bets': withBets(GAME_OVER, arg('bet-case', '') === 'crowd') }[sc] || GAME_OVER;
+          const roundEnd = sc === 'roundend-team' ? TEAM_ROUND_END
+            : sc === 'roundend-bets' ? withBets(ROUND_END, arg('bet-case', '') === 'crowd') : ROUND_END;
           await seedRandom();
           inject({ type: 'state', state: sc.startsWith('gameover') ? { ...over, challengeDate: challenge ? TODAY : null } : roundEnd });
           if (atStammtisch) inject({ type: 'stammtisch', summary: { code: 'STMOCK1', ...STAMMTISCH }, seriesEvent: null, goalEvents: [] });
@@ -2033,7 +2128,21 @@ async function fanOut() {
             await page.evaluate(() => { const b = document.querySelector('.resultSeries'); if (b) b.scrollIntoView({ block: 'center' }); });
             await page.waitForTimeout(200);
           }
-          await bandShot(sc);
+          if (['roundend', 'roundend-bets', 'gameover', 'gameover-bets'].includes(sc)) {
+            // The bet lines must cost no row its place: how far the list scrolls, whether my row shows in full,
+            // where the button sits (roundend, gameover: the same sheet without them).
+            const r = await page.evaluate(() => {
+              const box = (e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+              const body = document.getElementById('resultBody');
+              const rows = [...body.querySelectorAll('.resultRow')];
+              const bets = [...body.querySelectorAll('.resultBet')];
+              return { bets: bets.length, cut: bets.filter((b) => { const t = b.querySelector('.resultBetText'); return t.scrollWidth > t.clientWidth; }).length,
+                rows: rows.length, lastRow: box(rows[rows.length - 1]), me: box(body.querySelector('.resultRow.isMe')), body: box(body), scrolls: body.scrollHeight - body.clientHeight,
+                next: box(document.getElementById('resultContinueBtn')), foot: box(document.querySelector('#resultOverlay .resultFooter')), vh: window.innerHeight };
+            });
+            console.log(`${sc} [${vn}]: ${r.bets} bet lines (${r.cut} cut), ${r.rows} rows, last row ends ${r.lastRow.bottom}, my row ${r.me.top}-${r.me.bottom}${r.me.bottom <= r.body.bottom ? '' : ' (CUT)'}, list area ${r.body.top}-${r.body.bottom} (scrolls ${r.scrolls} px), footer from ${r.foot.top}, button ${r.next.top}-${r.next.bottom} of ${r.vh}`);
+          }
+          await bandShot(`${sc}${sc.endsWith('-bets') && arg('bet-case', '') ? `-${arg('bet-case', '')}` : ''}`);
         }
       }
       await ctx.close();

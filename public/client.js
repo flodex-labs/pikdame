@@ -166,7 +166,11 @@
     // Vorfahrt - der Spruch drängelt sich dann nicht dazwischen.
     const latest = (lastState.log || [])[lastState.log.length - 1];
     if (latest && latest.text && !/^Runde \d+ gestartet/.test(latest.text)) return;
-    showToast(roundQuote(`${lastState.dealerId}-${lastState.roundNumber}`), { duration: 5000, priority: true });
+    const text = roundQuote(`${lastState.dealerId}-${lastState.roundNumber}`);
+    // The bet card asks first: the quote follows it (releaseBetQuote), the two never overlap.
+    const bet = betView(lastState);
+    if (bet && !bet.folded) { betHeldQuote = { round: betRoundOf(lastState), text }; return; }
+    showToast(text, { duration: 5000, priority: true });
   }
   let prevDiscardTopId;
   let popFlip = false; // which of the two pop keyframes ran last
@@ -1445,6 +1449,149 @@
   }
   renderAidControls();
 
+  // --- Round bet: before my first move of a round I guess who ends it holding the Queen of
+  // Spades. The card sits first in the meld area, never modal; the server keeps the bet
+  // (state.bet) and tells nobody before the round sheet.
+  const ROUND_BET_KEY = 'pikdame_round_bet'; // "Rundenwette" in "Optionen", per device, default on
+  let roundBetOn = storageGet(ROUND_BET_KEY) !== '0';
+  let betRound = null; // the open window the three below belong to
+  let betClosed = false; // taken off by its close button
+  let betUnfolded = false; // reopened from the folded line
+  let betPick = null; // my tap, until a state carries it
+  let betHeldQuote = null; // { round, text }: the round quote waits while the card asks
+  const betRoundOf = (st) => `${sessionCode || ''}:${st.roundNumber}`;
+  /** Every state: a new window forgets what I did with the last card. */
+  function noteBetState() {
+    const st = lastState;
+    const round = st && st.bet && st.bet.open ? betRoundOf(st) : null;
+    if (round !== betRound) {
+      betRound = round;
+      betClosed = false;
+      betUnfolded = false;
+      betPick = null;
+    } else if (betPick && st.bet.target === betPick) {
+      betPick = null;
+    }
+  }
+  /** What the card shows for this state, or null: no open window, switched off or closed. */
+  function betView(st) {
+    if (!roundBetOn || betClosed || !st || st.phase !== 'playing' || !st.bet || !st.bet.open) return null;
+    const target = betPick || st.bet.target || null;
+    return { target, folded: !!target && !betUnfolded };
+  }
+  /** The held quote follows once the card folded, closed or went with my first move. */
+  function releaseBetQuote() {
+    const held = betHeldQuote;
+    if (!held) return;
+    const bet = betView(lastState);
+    if (bet && !bet.folded) return;
+    betHeldQuote = null;
+    // A round that ended meanwhile keeps its sheet free of it.
+    if (!lastState || lastState.phase !== 'playing' || betRoundOf(lastState) !== held.round) return;
+    showToast(held.text, { duration: 5000, priority: true });
+  }
+  function betSeatName(target) {
+    const p = lastState.players.find((x) => x.id === target);
+    return p ? p.name : '?';
+  }
+  function betChoiceLabel(target) {
+    if (target === 'nobody') return L('Niemand', 'Nobody');
+    if (target === playerId) return L('Ich', 'Me');
+    return betSeatName(target);
+  }
+  /** Result sheets: whom this seat bet on last round (state.lastRoundBets, public from the round end on), or ''. */
+  function resultBetLine(p) {
+    const bet = (lastState.lastRoundBets || []).find((b) => b.playerId === p.id);
+    if (!bet) return '';
+    const text = bet.target === 'nobody' ? L('tippte auf niemanden', 'bet on nobody')
+      : bet.target === p.id ? L('tippte auf sich selbst', 'bet on themselves')
+        : bet.target === playerId ? L('tippte auf dich', 'bet on you') // "You bet on me?"
+          : L(`tippte auf ${betSeatName(bet.target)}`, `bet on ${betSeatName(bet.target)}`);
+    // Check or cross carries hit and miss, the colour only repeats it; the hidden word says it to a screen reader.
+    const said = bet.hit ? L('Richtig:', 'Correct:') : L('Daneben:', 'Missed:');
+    const xp = bet.hit && p.id === playerId && !publicMode ? `<b class="resultBetXp">+${XP_RULES.betHit}${NBSP}${L('EP', 'XP')}</b>` : '';
+    return `<div class="resultBet ${bet.hit ? 'hit' : 'miss'}">${iconHtml(bet.hit ? 'check' : 'close')}`
+      + `<span class="visuallyHidden">${said}</span><span class="resultBetText">${escapeHtml(text)}</span>${xp}</div>`;
+  }
+  /** The card for this render (the meld area is rebuilt every time), or null. */
+  function betCardNode() {
+    const bet = betView(lastState);
+    if (!bet) return null;
+    const card = document.createElement('section');
+    card.id = 'betCard';
+    card.classList.toggle('folded', bet.folded);
+    const eye = L('Dein Tipp für diese Runde', 'Your bet for this round');
+    if (bet.folded) {
+      card.setAttribute('aria-label', eye);
+      card.innerHTML = `<button type="button" class="betFold" aria-expanded="false"><span>${escapeHtml(L('Dein Tipp:', 'Your bet:'))} <b>${escapeHtml(betChoiceLabel(bet.target))}</b></span><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></button>`;
+    } else {
+      const players = lastState.players;
+      const meIdx = players.findIndex((p) => p.id === playerId);
+      // The seats as the chips above show them (turn order from my seat), then me, then nobody.
+      const seats = players.map((_, i) => players[(Math.max(0, meIdx) + 1 + i) % players.length]);
+      const choice = (target, face) => {
+        const on = bet.target === target;
+        return `<button type="button" class="betChoice${on ? ' sel' : ''}" data-target="${escapeHtml(target)}" aria-pressed="${on}">${face}<span class="betName">${escapeHtml(betChoiceLabel(target))}</span></button>`;
+      };
+      const close = L('Schließen', 'Close');
+      card.setAttribute('aria-labelledby', 'betAsk');
+      card.innerHTML = `<button type="button" class="betClose" title="${close}" aria-label="${close}"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>`
+        + `<p class="betEye">${escapeHtml(eye)}</p>`
+        + `<h3 id="betAsk" class="betAsk">${escapeHtml(L('Wer wird mit der Pik Dame erwischt?', 'Who gets caught with the Queen of Spades?'))}</h3>`
+        + `<div class="betChoices" role="group" aria-labelledby="betAsk">${seats.map((p) => choice(p.id, avatarFor(p.name, p.isBot))).join('')}${choice('nobody', '')}</div>`
+        + `<p class="betNote">${escapeHtml(publicMode ? L('Der Tipp bleibt bis zum Rundenende geheim.', 'Your bet stays secret until the round ends.')
+          : L(`Richtig getippt: +${XP_RULES.betHit} EP. Der Tipp bleibt bis zum Rundenende geheim.`, `A correct guess: +${XP_RULES.betHit} XP. Your bet stays secret until the round ends.`))}</p>`;
+    }
+    card.addEventListener('click', onBetCardClick);
+    return card;
+  }
+  /** The rebuilt card's button that matches the focused one of the old card, or null (no layout read). */
+  function betFocusFinder() {
+    const was = document.activeElement;
+    const btn = was && was.closest ? was.closest('#betCard button') : null;
+    if (!btn) return null;
+    const target = btn.dataset.target;
+    const cls = ['betChoice', 'betClose', 'betFold'].find((c) => btn.classList.contains(c));
+    return (card) => [...card.querySelectorAll(`.${cls}`)].find((b) => target === undefined || b.dataset.target === target) || null;
+  }
+  function onBetCardClick(ev) {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    let focus = '.betFold';
+    if (btn.classList.contains('betClose')) {
+      betClosed = true;
+    } else if (btn.classList.contains('betFold')) {
+      betUnfolded = true;
+      focus = '.betChoice.sel';
+      // The round quote that followed the fold makes room again.
+      if (toastShows(roundQuote(`${lastState.dealerId}-${lastState.roundNumber}`))) hideToast();
+    } else if (btn.classList.contains('betChoice')) {
+      if (!send({ type: 'roundBet', target: btn.dataset.target })) return; // no connection: send() said so
+      betPick = btn.dataset.target;
+      betUnfolded = false;
+    } else {
+      return;
+    }
+    render();
+    releaseBetQuote();
+    const next = document.querySelector(`#betCard ${focus}`);
+    if (next) next.focus({ preventScroll: true });
+  }
+  /** "Rundenwette": off, no card at the round start (other players' bets still show on the round sheet). */
+  function setRoundBet(on) {
+    roundBetOn = on;
+    storageSet(ROUND_BET_KEY, on ? '1' : '0');
+    if (lastState) render();
+    releaseBetQuote();
+  }
+  {
+    const box = el('roundBetCheckbox'); // missing in a stale cached page: the setting just waits
+    if (box) {
+      box.checked = roundBetOn;
+      box.addEventListener('change', () => setRoundBet(box.checked));
+    }
+  }
+
   function wsUrl() {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const port = window.location.port ? `:${window.location.port}` : '';
@@ -1830,12 +1977,13 @@
       ws.send(JSON.stringify(obj));
       // Arms the action probe: no answer within ACTION_PROBE_MS -> ping.
       lastActionAt = Date.now();
-      return;
+      return true;
     }
     // Not queued on purpose: replaying a stale move after a reconnect could
     // act on a table that changed meanwhile. Say so instead of swallowing it.
     showToast(L('Keine Verbindung - Aktion nicht gesendet. Verbinde neu …', 'No connection - action not sent. Reconnecting …'), { priority: true });
     reconnectNow();
+    return false;
   }
 
   function handleMessage(msg) {
@@ -1995,7 +2143,9 @@
       updateWakeLock();
       maybeShowActionToast();
       try { maybeShowAwayRecap(); } catch (e) { /* cosmetic */ }
+      try { noteBetState(); } catch (e) { /* the bet is a bonus */ }
       maybeShowRoundQuote();
+      try { releaseBetQuote(); } catch (e) { /* cosmetic */ }
       try { detectQueenMoments(); } catch (e) { /* cosmetic */ }
       try { detectTableMoves(); } catch (e) { /* cosmetic */ }
       checkPikdameAnnouncement();
@@ -3101,7 +3251,16 @@
 
     // Auslagen
     const meldsDiv = el('melds');
+    // The card is rebuilt while other seats move: a keyboard or VoiceOver user keeps their place in it.
+    let betRefocus = null;
+    try { betRefocus = betFocusFinder(); } catch (e) { /* cosmetic */ }
     meldsDiv.innerHTML = '';
+    try {
+      const betCard = betCardNode();
+      if (betCard) meldsDiv.appendChild(betCard);
+      const again = betCard && betRefocus && betRefocus(betCard);
+      if (again) again.focus({ preventScroll: true });
+    } catch (e) { /* the bet is a bonus, the melds are not */ }
     // Für die Anlege-Hinweise: die aktuell einzeln ausgewählte Handkarte
     const meForHints = lastState.players.find((p) => p.id === playerId);
     const singleSelectedCard =
@@ -4372,8 +4531,9 @@
             const delta = r ? r.roundScore : 0;
             const prev = total - delta;
             const row = document.createElement('div');
+            const bet = resultBetLine(p); // game over: the deciding round has no round sheet of its own
             row.className = 'resultRow' + (r && r.breakdown.isWinner ? ' winner' : '') +
-              (p.id === playerId ? ' isMe' : '');
+              (p.id === playerId ? ' isMe' : '') + (bet ? ' hasBet' : '');
             // Colour = sign only (green on a -170 read as "well done").
             const deltaCls = delta > 0 ? ' pos' : delta < 0 ? ' neg' : '';
             const rank = 1 + lastState.players.filter((o) => totalOf(o) > total).length;
@@ -4392,12 +4552,12 @@
                 `<span class="resultName">${nameWithHeart(p.name)}${botMark(p)}</span>` +
                 `<span class="resultDelta resultDeltaSmall${deltaCls}">${fmtSigned(delta)}</span>` +
                 `<span class="resultTotal resultTotalBig">${fmtNum(total)}</span>` +
-                `</div>` + bar
+                `</div>` + bar + bet
               : `<div class="resultRowTop">` +
                 `<span class="resultName">${nameWithHeart(p.name)}${botMark(p)}</span>` +
                 `<span class="resultTotal">${L('gesamt', 'total')} ${fmtNum(total)}</span>` +
                 `<span class="resultDelta${deltaCls}">${fmtSigned(delta)}</span>` +
-                `</div>` + bar;
+                `</div>` + bar + bet;
             const queen = p.id === playerId ? queenChip() : null;
             if (queen) {
               row.classList.add('hasQueenChip');
@@ -8791,6 +8951,11 @@
     toastLockUntil = 0;
     endToast();
   }
+  /** Is exactly this line on the toast right now? */
+  function toastShows(text) {
+    const container = el('toastContainer');
+    return container.classList.contains('visible') && container.textContent === text;
+  }
 
   // --- Unlock cards: a new badge slides in at the top edge, Steam-like -------
   // Below the table header (never over the hand, the piles or the turn steps),
@@ -10518,8 +10683,8 @@
     btn.setAttribute('aria-label', label);
   }
 
-  // Mirrors game/Progression.js (XP_BASE, XP_WIN, XP_PER_POINT) - display only.
-  const XP_RULES = { base: 10, win: 50, perPoints: 10, towerFirstStar: 10, towerCrown: 50 };
+  // Mirrors game/Progression.js (XP_BASE, XP_WIN, XP_PER_POINT, XP_BET_HIT) - display only.
+  const XP_RULES = { base: 10, win: 50, perPoints: 10, towerFirstStar: 10, towerCrown: 50, betHit: 10 };
   function renderProgressSheet() {
     const box = el('progressContent');
     if (!box) return;
@@ -10543,8 +10708,8 @@
       towerSectionHtml() +
       `<h3>${escapeHtml(L('So gibt es Erfahrung', 'How to earn XP'))}</h3>` +
       `<p class="pgRules">${escapeHtml(L(
-        `${XP_RULES.base} EP pro beendeter Partie, +${XP_RULES.win} für einen Sieg, +1 je ${XP_RULES.perPoints} Punkte Endstand.`,
-        `${XP_RULES.base} XP per finished match, +${XP_RULES.win} for a win, +1 per ${XP_RULES.perPoints} points of your final score.`
+        `${XP_RULES.base} EP pro beendeter Partie, +${XP_RULES.win} für einen Sieg, +1 je ${XP_RULES.perPoints} Punkte Endstand. +${XP_RULES.betHit} EP je richtiger Rundenwette.`,
+        `${XP_RULES.base} XP per finished match, +${XP_RULES.win} for a win, +1 per ${XP_RULES.perPoints} points of your final score. +${XP_RULES.betHit} XP per correct round bet.`
       ))}</p>` +
       `<h3>${escapeHtml(L('Titel', 'Titles'))}</h3><ol class="pgLadder">${ladder}</ol>`;
   }

@@ -159,6 +159,8 @@ class GameManager {
     this.gameTurnCount = 0; // Gesamtzahl gespielter Züge in dieser Partie (über alle Runden)
     this.roundHistory = []; // vollständige Runde-für-Runde-Aufzeichnung der laufenden Partie
     this.gameStartedAt = null;
+    this.lastRoundBets = []; // round bet lines of the last finished round (public from roundEnd on)
+    this.betHits = {}; // round bet hits per player in this match (game record)
     this.log = [];
   }
 
@@ -224,6 +226,7 @@ class GameManager {
     delete seat.disconnectedAt;
     delete seat.celebration; // the newcomer's own one is set by the server right after
     delete seat.pet; // ... and so is the pet
+    seat.bet = null; // the guess was the previous holder's; betClosed stays with the seat
     for (const f of SEAT_CONTROL_FIELDS) delete seat[f];
     this.totals[seat.id] = this.totals[seat.id] || 0;
     if (!this.hostId) this.hostId = seat.id;
@@ -1015,6 +1018,7 @@ class GameManager {
     this.declinedByPlayer = {};
     this.tableMelds = [];
     this.retiredJokers = [];
+    this.lastRoundBets = [];
     this.roundNumber += 1;
     if (this.roundNumber === 1) this.gameStartedAt = Date.now();
 
@@ -1197,6 +1201,8 @@ class GameManager {
       p._turns = 0;
       p._pileTakes = 0;
       p._jokerSwaps = 0;
+      p.bet = null;
+      p.betClosed = false;
     }
     if (cutter && luckyCards.length > 0) {
       cutter.hand.push(...luckyCards);
@@ -1333,6 +1339,7 @@ class GameManager {
     }
     const card = this.drawPile.shift();
     this.currentPlayer().hand.push(card);
+    this.currentPlayer().betClosed = true;
     this.turnPhase = 'meld';
     this.addLog(`${this.currentPlayer().name} zieht eine Karte vom Stapel.`);
     this.broadcastState();
@@ -1458,6 +1465,7 @@ class GameManager {
     // (siehe resolvePendingDiscardPickup).
     this.discardPile.shift();
     player.hand.push(topCard);
+    player.betClosed = true;
     this._publicMemoryAdd(player.id, [topCard]);
     this.turnPhase = 'meld';
     this.mustLayOffCardId = topCard.id;
@@ -2344,6 +2352,7 @@ class GameManager {
       this._noteTableEvent('round_won', winnerId, losers.filter((p) => roundResult[p.id].roundScore === worst).map((p) => p.id));
     }
 
+    this.lastRoundBets = this._resolveBets();
     // Runde in die Verlaufsaufzeichnung der laufenden Partie aufnehmen.
     this.roundHistory.push({
       roundNumber: this.roundNumber,
@@ -2354,6 +2363,7 @@ class GameManager {
         Object.entries(roundResult).map(([pid, r]) => [pid, { roundScore: r.roundScore, breakdown: r.breakdown }])
       ),
       totalsAfter: { ...this.totals },
+      bets: this.lastRoundBets,
       ...(teams ? { teamScores: Teams.teamSums(teams, Object.fromEntries(Object.entries(roundResult).map(([pid, r]) => [pid, r.roundScore]))), teamTotalsAfter: teamTotals } : {}),
     });
 
@@ -2384,6 +2394,7 @@ class GameManager {
         }),
         rounds: this.roundHistory,
         finalTotals: this.totals,
+        betHits: { ...this.betHits },
         winnerId: over.winnerId,
         // Team mode: both winners, the seating and the shared totals (Teams.isRecordWinner).
         ...(over.teamMode ? { teamMode: true, teams: over.teams, winnerIds: over.winnerIds, winnerTeam: over.winnerTeam, teamTotals: over.teamTotals, teamNames: over.teamNames, targetScore: over.targetScore } : {}),
@@ -2583,6 +2594,8 @@ class GameManager {
     this._turnsWithoutMeld = 0;
     this.lastRoundWasHandAus = false;
     this.roundHistory = [];
+    this.lastRoundBets = [];
+    this.betHits = {};
     this.lastGameRecord = null;
     this.gameStartedAt = null;
     this.phase = 'lobby';
@@ -3046,6 +3059,8 @@ class GameManager {
     for (const p of this.players || []) {
       if (!p.isBot && !p.leftGame) this._scheduleTakeover(p.id);
     }
+    // A snapshot from before the round bet: no window may open mid-round at deploy.
+    for (const p of this.players || []) if (p.betClosed === undefined) p.betClosed = true;
     this._armTurnTimer(); // fresh deadline for a restored running turn
     // Neustart mitten im Abheben: Nach dem Restore gelten alle Spieler als
     // getrennt - niemand könnte die Stelle wählen. Automatisch abheben, damit
@@ -3579,6 +3594,43 @@ class GameManager {
     });
   }
 
+  /** Round bet: who ends the round holding the Queen of Spades. Off in solo and team modes. */
+  betEnabled() {
+    return !this.teamMode && !this.towerStage && !this.challengeDate && !this.tutorialMode;
+  }
+
+  /** Stores a human's guess (a seat id or 'nobody') until their first draw of the round. */
+  placeBet(playerId, target) {
+    if (!this.betEnabled() || this.phase !== 'playing') return false;
+    const p = this.players.find((pl) => pl.id === playerId);
+    if (!p || p.isBot || p.leftGame || p.betClosed) return false;
+    if (typeof target !== 'string' || (target !== 'nobody' && !this.players.some((pl) => pl.id === target))) return false;
+    p.bet = target;
+    return true;
+  }
+
+  /** Only the viewer's own guess: nothing else may leak before the round sheet. */
+  _betFor(forPlayerId) {
+    const p = this.players.find((pl) => pl.id === forPlayerId);
+    if (!p || p.isBot || !this.betEnabled()) return undefined;
+    return { open: this.phase === 'playing' && !p.betClosed, target: p.bet || null };
+  }
+
+  /** At finishRound: one line per betting human who stayed; hits count for the record. */
+  _resolveBets() {
+    if (!this.betEnabled()) return [];
+    if (!this.betHits) this.betHits = {}; // snapshot from before the round bet
+    const caught = new Set(this.players.filter((p) => (p.hand || []).some((c) => isPikDame(c))).map((p) => p.id));
+    const lines = [];
+    for (const p of this.players) {
+      if (p.isBot || p.leftGame || !p.bet) continue;
+      const hit = p.bet === 'nobody' ? caught.size === 0 : caught.has(p.bet);
+      lines.push({ playerId: p.id, target: p.bet, hit });
+      if (hit) this.betHits[p.id] = (this.betHits[p.id] || 0) + 1;
+    }
+    return lines;
+  }
+
   _roundResultFor(forPlayerId) {
     if (!this.lastRoundResult) return null;
     const out = {};
@@ -3699,6 +3751,8 @@ class GameManager {
         card.faceDown ? { faceDown: true } : { id: card.id, rank: card.rank, suit: card.suit, isJoker: !!card.isJoker }
       ),
       lastRoundResult: this._roundResultFor(forPlayerId),
+      bet: this._betFor(forPlayerId),
+      lastRoundBets: this.lastRoundBets || [],
       lastRoundWasHandAus: this.lastRoundWasHandAus || false,
       lastRoundStats: this._roundStatsFor(forPlayerId),
       nextRoundReady: this._nextRoundReady ? [...this._nextRoundReady] : [],

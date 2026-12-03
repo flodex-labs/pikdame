@@ -111,6 +111,7 @@ function tableState({ tutorialMode = false } = {}) {
   if (g.phase === 'cutting') g.performCut(g.cutterId, 0.5);
   const st = g.publicState('p1');
   g.destroy();
+  delete st.bet; // no bet card: the round's opening line comes with the first state (round-bet-client.test.js)
   return st;
 }
 const PROFILE = { name: 'Flo', gamesPlayed: 12, gamesWon: 9, totalQueensLaid: 3, badges: { marathon_10: Date.UTC(2026, 8, 1) } };

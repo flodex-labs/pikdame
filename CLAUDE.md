@@ -116,6 +116,8 @@ passenden Skill festhalten, im selben PR, solange er offen ist.
     spiegelt `XP_RULES` im Client, Vertragstest). UI: Stufe + Serie am
     Identitäts-Chip/Fortschritts-Blatt; Rätsel, Challenge, Kartenhaus und
     Tagesziele mit Status im Bereich „Aufgaben“.
+  - Rundenwette: Tipp liegt am Sitz (`bet`, `betClosed`); `publicState` trägt nie den Tipp eines anderen Sitzes
+    vor `roundEnd` (`test/round-bet.test.js`), Auflösung in `finishRound`, Treffer zahlen über `xpForGame`.
   - `GameDay.js`: EINZIGE Definition von „heute“ (Mitternacht Europe/Berlin,
     Rechnen nur auf Datums-Strings, nie 24-h-Schritte).
   - `DailyPuzzle.js`: Ergebnisobjekt ohne `type`-Feld (wird in WS gespreadet).

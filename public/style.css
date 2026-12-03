@@ -1899,6 +1899,17 @@ a.btn-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset
 /* The round winner is already named in the headline above; in the list they
    only get weight. No colour - see .resultDelta.pos/.neg for that. */
 .resultRow.winner .resultName { font-weight: 800; }
+/* Round bet under a result row (round end and game over): whom this seat bet on. Check or
+   cross says hit or miss, the colour (the delta colours) only repeats it. */
+.resultBet {
+  display: flex; align-items: center; gap: 5px; margin-top: 2px;
+  font-size: var(--fs-hint); font-weight: 600; color: var(--text-muted);
+}
+.resultBet .icon { flex: 0 0 auto; width: 1.15em; height: 1.15em; stroke-width: 2.6; }
+.resultBet.hit .icon { color: var(--paper-success); }
+.resultBet.miss .icon { color: var(--paper-danger); }
+.resultBetText { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resultBetXp { flex: 0 0 auto; margin-left: 3px; font-weight: 800; color: var(--paper-success); white-space: nowrap; }
 /* Per-card breakdown under a result row: a <details> so the list stays
    scannable; folded by default, the summary shows the two sums. */
 .resultBreakdown { margin-top: 4px; font-size: var(--fs-hint); color: var(--text-muted); }
@@ -3072,6 +3083,60 @@ body.dndActive #discardPile { outline: 2px dashed var(--accent-soft); outline-of
   margin: auto;
   max-width: 340px;
 }
+
+/* --- Round bet (client.js betCardNode) --------------------------------------------
+   First in the meld area while my bet window is open: glass of the theme, no surface of
+   its own, no animation. Width plus side margins always fill the row, so the melds wrap
+   below it; 600 px hold five choices in one row. Folded, it is one line ("Dein Tipp: X")
+   that opens it again. */
+#betCard {
+  --bet-w: 600px;
+  position: relative; flex: 0 0 auto; box-sizing: border-box;
+  width: min(100%, var(--bet-w)); margin: 2px max(0px, calc((100% - var(--bet-w)) / 2)) 4px;
+  padding: 14px 14px 12px; border-radius: var(--r-md);
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+  text-align: center;
+}
+.betEye {
+  margin: 0 calc(var(--tap-min) - 14px); font-size: var(--fs-micro); font-weight: 800; line-height: 1.3;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+}
+.betAsk { margin: 4px 0 12px; font-size: var(--fs-lead); font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.betChoices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.betChoice {
+  min-height: var(--tap-min); min-width: 0; max-width: 100%; padding: 0 14px 0 8px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--glass-border); border-radius: var(--r-pill);
+  background: none; color: var(--text); font-size: var(--fs-label); font-weight: 700;
+}
+.betChoice .opAvatar { width: 28px; height: 28px; margin-right: 0; }
+.betChoice > .betName:first-child { margin-left: 6px; } /* "Niemand" has no face */
+.betName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.betChoice:active, .betFold:active { transform: scale(0.97); }
+/* The pick: filled and a double edge, so it never reads by colour alone. */
+.betChoice.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.betNote { margin: 12px 0 0; font-size: var(--fs-hint); line-height: 1.4; color: var(--text-muted); text-wrap: balance; }
+.betClose {
+  position: absolute; top: 0; right: 0; width: var(--tap-min); height: var(--tap-min);
+  display: grid; place-items: center; padding: 0;
+  background: none; color: var(--text-muted); font-size: var(--fs-label); border-radius: var(--r-md);
+}
+#betCard.folded { --bet-w: 100%; margin-top: 0; padding: 0; border: 0; background: none; display: flex; justify-content: center; }
+.betFold {
+  min-height: var(--tap-min); min-width: 0; max-width: 100%; padding: 0 14px 0 16px;
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--glass-border); border-radius: var(--r-pill);
+  background: var(--glass-strong); color: var(--text-muted); font-size: var(--fs-label); font-weight: 600;
+}
+.betFold > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.betFold b { color: var(--text); font-weight: 800; }
+.betFold .icon { width: 1.15em; height: 1.15em; }
+@media (hover: hover) and (pointer: fine) { .betChoice:not(.sel):hover, .betFold:hover { background: var(--glass); } }
+/* One thing at a time: the meld hint waits until the card folded or went (as under the Kartenhaus
+   start card); with both, the meld area scrolled on an installed iPhone. */
+#betCard:not(.folded) ~ .meldsEmptyState { display: none; }
+/* Low screens (Safari's bars, small phones): the card would outgrow the meld area, the small print goes first. */
+@media (orientation: landscape) and (max-height: 380px), (orientation: portrait) and (max-height: 700px) { .betNote { display: none; } }
 
 /* --- Breathing bots -------------------------------------------------------------
    Only the bot on turn breathes, in its level's rhythm; a human on turn keeps the
@@ -7222,6 +7287,24 @@ label.prefRow, button.prefRow, .prefRow label { cursor: pointer; }
   .resultWinner.resultWinnerGame, .resultWinner.resultWinnerGame.isMe { padding: 5px 12px; margin-bottom: 4px; }
   .resultWinnerGame .resultWinnerTrophy, .resultWinnerGame.isMe .resultWinnerTrophy { width: 22px; height: 22px; }
   .resultWinnerGame.isMe .resultWinnerSub { font-size: var(--fs-lead); }
+  /* Round bet at ~400px: the line sits beside the name instead of below the bar (four lines
+     more pushed my own row below the fold). The name stays whole, the bet gives way. */
+  .resultRow.hasBet { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; align-items: baseline; }
+  /* Trap: such a row's .resultRowTop has no box - landscape rules for it (gap, wrap, padding) do not reach these rows. */
+  .resultRow.hasBet > .resultRowTop { display: contents; }
+  .resultRow.hasBet > :is(.resultRowBar, .resultBreakdown) { grid-column: 1 / -1; }
+  .resultRow.hasBet > .resultBreakdown { margin-top: 1px; } /* grid items: its margin no longer collapses with the bar's */
+  .resultRow.hasBet .resultRank { grid-column: 1; margin-right: 10px; }
+  .resultRow.hasBet .resultName { grid-column: 2; }
+  .resultRow.hasBet .qChip { grid-column: 3; margin: 0 0 0 10px; }
+  .resultRow.hasBet > .resultBet { grid-area: 1 / 4; align-items: baseline; margin: 0 10px; line-height: 1.2; }
+  .resultRow.hasBet > .resultBet .icon { align-self: center; }
+  .resultRow.hasBet .resultTotal { grid-column: 5; margin-right: 10px; }
+  .resultRow.hasBet .resultDelta { grid-column: 6; }
+  /* Game over: the delta comes before the total; a wider gap keeps "+10 EP" from reading as part of it. */
+  .resultList.isFinal .resultRow.hasBet > .resultBet { margin-right: 18px; }
+  .resultList.isFinal .resultRow.hasBet .resultDelta { grid-column: 5; margin-right: 10px; }
+  .resultList.isFinal .resultRow.hasBet .resultTotal { grid-column: 6; margin-right: 0; }
   /* "2 gegen 2": two team blocks of three lines each sit a little closer. */
   .teamResult { padding-bottom: 2px; }
   .resultRow.teamResultHead { padding-top: 3px; }
@@ -7396,4 +7479,15 @@ label.prefRow, button.prefRow, .prefRow label { cursor: pointer; }
   .biVs { justify-content: flex-start; }
   .biAlert { top: calc(var(--safe-top, 0px) + 5vh); }
   .biSkip { bottom: calc(var(--safe-bottom, 0px) + 3vh); }
+
+  /* Round bet at ~400 px: one low card across the meld area, the choices in one wrapping row.
+     Folded, the line keeps left of the toast in the middle; the meld hint would not fit under it. */
+  #betCard { --bet-w: 100%; margin-top: 0; margin-bottom: 0; padding: 7px 10px 8px; }
+  .betAsk { margin: 1px 0 6px; font-size: var(--fs-body); }
+  .betChoices { gap: 6px; }
+  .betNote { margin-top: 5px; line-height: 1.25; }
+  /* Over melds only the question and the choices stay: the melds below keep their ranks in sight. */
+  #betCard:has(~ .meldOwnerGroup) :is(.betEye, .betNote) { display: none; }
+  #betCard.folded { justify-content: flex-start; }
+  #betCard ~ .meldsEmptyState { display: none; }
 }

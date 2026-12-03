@@ -41,6 +41,17 @@ node .claude/skills/ui-shots/scripts/ui-shots.js --out <dir> \
   table of humans with long names; `--pets-mood turn|rest|asleep` = sitting up, lying, sleeping). Every run prints
   `pets [...]: N shown, no overlap` or what the pet lies on: it must never cover anything. And
   `settings-pet` (the pet choice with its preview in "Optionen").
+- **Round bet:** `bet` (the bet card on a round just dealt from the engine, then folded by a real tap on a
+  seat - the held round quote follows - then reopened with the pick marked) and `bet-melds` (the card over
+  melds the bots laid before my first move). `--bet-case crowd`: three humans with long names; `--bet-case off`: "Rundenwette"
+  switched off, the same table without the card. Every shot prints `bet [view] ...`: the card's box, the meld
+  area and how far it scrolls, where piles and hand start (the card must not move them: compare with `off`).
+  `roundend-bets` / `gameover-bets`: the round sheet and the game-over sheet with the last round's bets revealed
+  (two humans: my hit with its XP, a miss on me); with `--bet-case crowd` four humans, a long name, every form of
+  the line, and the Queen's chip in my row. They, `roundend` and `gameover` print `<scene> [view] ...`: bet lines
+  (and how many are cut), where my row sits (`CUT` = below the list's edge), how far the list scrolls, where the
+  footer and the button start. The lines must not cost a row its place: in `land` they sit beside the name, so
+  the list scrolls as far as without them.
 - **Turns passing:** `turns` plays a seeded engine game turn by turn (one state
   per turn, as the server sends it) and shoots an opponent on turn, the turn
   light frozen `--film` ms into its glide (default 350) and my turn. `--perf

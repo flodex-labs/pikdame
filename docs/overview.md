@@ -46,6 +46,12 @@ is shown to the cutter only and stays in play as the first card dealt. Dealing s
 15 cards. (Bots and the daily challenge cut automatically — the challenge
 must stay deterministic so the whole world plays the identical deck.)
 
+**Round bet.** Before their first move of a round, human players may guess on a card at the
+table who will be caught with the Queen of Spades: each other seat, themselves, or nobody. The
+guess stays secret during the round; the round sheet and the game-over sheet then show who bet
+on whom. Every hit pays 10 XP with the match. There is no bet in "2 vs 2", the Kartenhaus, the
+daily challenge or the tutorial, and bots do not bet.
+
 ### A turn
 
 1. **Draw** — either the top card of the face-down pile, or the discard pile. The
