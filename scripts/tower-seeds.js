@@ -137,7 +137,11 @@ async function proveAll() {
       const gate = boss ? R.bossHardMin(stage) : R.hardMin(stage);
       // Hard's slip rate: measured once where missing (not for October, it predates the gate).
       let hard10 = same && !!prev.boss === boss ? prev.hard10 : undefined;
-      if (hard10 == null && (stage > 10 || boss) && month !== LEGACY.month) hard10 = await slipRate({ seed, stage, month, n: R.HARD_GAMES, proxy: 'hard' });
+      // Floors 1-9 are gated from LOW_GATE_FROM on (R.lowHardMin/lowMediumMin).
+      const low = !boss && stage <= 10 && month >= R.LOW_GATE_FROM;
+      if (hard10 == null && (stage > 10 || boss || low) && month !== LEGACY.month) hard10 = await slipRate({ seed, stage, month, n: R.HARD_GAMES, proxy: 'hard' });
+      let medium10 = same && !!prev.boss === boss ? prev.medium10 : undefined;
+      if (low && medium10 == null) medium10 = await slipRate({ seed, stage, month, n: R.MEDIUM_GAMES });
       // A boss floor: Hard's clear wins (two stars), measured once where missing.
       let hard2 = boss && same && prev.boss ? prev.hard2 : undefined;
       if (boss && hard2 == null) hard2 = await slipRate({ seed, stage, month, n: R.HARD_GAMES, proxy: 'hard', stars: 2 });
@@ -145,11 +149,13 @@ async function proveAll() {
       if (boss && hard3 == null) hard3 = await slipRate({ seed, stage, month, n: R.HARD_GAMES, proxy: 'hard', stars: 3 });
       proofs[month].push(proofEntry({
         seed, hard: legacy || hard.stars >= 1 ? proofOf(hard) : undefined, zen: proofOf(zen),
-        medium10: same && !!prev.boss === boss ? prev.medium10 : undefined, hard10, hard2, hard3, boss,
+        medium10, hard10, hard2, hard3, boss,
       }));
       if (boss && hard3 < R.BOSS_PERFECT_MIN) lost.push(`${month} floor ${stage} (Hard wins with three stars in ${hard3} % < ${R.BOSS_PERFECT_MIN} %)`);
       if (boss && hard2 < R.BOSS_CLEAR_MIN) lost.push(`${month} floor ${stage} (Hard wins clearly in ${hard2} % < ${R.BOSS_CLEAR_MIN} %)`);
-      if (hard10 != null && month !== LEGACY.month && hard10 < gate) lost.push(`${month} floor ${stage} (Hard ${hard10} % < ${gate.toFixed(1)} %)`);
+      if (low && hard10 < R.lowHardMin(stage)) lost.push(`${month} floor ${stage} (Hard ${hard10} % < ${R.lowHardMin(stage).toFixed(1)} %)`);
+      if (low && medium10 < R.lowMediumMin(stage)) lost.push(`${month} floor ${stage} (medium ${medium10} % < ${R.lowMediumMin(stage).toFixed(1)} %)`);
+      if (hard10 != null && month !== LEGACY.month && (stage > 10 || boss) && hard10 < gate) lost.push(`${month} floor ${stage} (Hard ${hard10} % < ${gate.toFixed(1)} %)`);
       if (boss && hard10 > R.bossHardMax(stage)) lost.push(`${month} floor ${stage} (Hard ${hard10} % > ${R.bossHardMax(stage)} %: too easy for a boss)`);
       // October is closed and was played on the old floors 11-20 (100-160 head start): hashes only.
       if (month !== LEGACY.month && zen.stars < 1) lost.push(`${month} floor ${stage}`);

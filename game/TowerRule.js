@@ -3,7 +3,7 @@
 'use strict';
 
 /** Bump when the rule or the candidate order changes: stored months record it. */
-const GEN_VERSION = 6; // 6: boss deals with three stars in reach; 5: easier boss deals (Hard 60-80 / 50-70 / 40-60 %, two stars in reach)
+const GEN_VERSION = 7; // 7: floors 1-9 gated by slip rates too; 6: boss deals with three stars in reach; 5: easier boss deals (Hard 60-80 / 50-70 / 40-60 %, two stars in reach)
 const MEDIUM_GAMES = 100; // games of the medium player per candidate (floors 11-20)
 const HARD_GAMES = 100; // ... and of Hard
 const MAX_TRIES = 20000; // candidates per floor before it is reported
@@ -36,6 +36,12 @@ const BOSS_PERFECT_MIN = 5;
 /** Floors 1-10: Hard's star must not be a landslide (floor 10: 60 points). */
 const marginCap = (stage) => 260 - 20 * stage;
 
+/** Floors 1-9 (months from LOW_GATE_FROM): Hard with 10 % slips wins >= 70-60 %, Mittel >= 60-40 %;
+ *  one undisturbed Hard win let a single-line deal through (December's floor 8: 55 %). */
+const lowHardMin = (stage) => 70 - ((stage - 1) * 10) / 8;
+const lowMediumMin = (stage) => 60 - ((stage - 1) * 20) / 8;
+const LOW_GATE_FROM = '2026-12';
+
 /** Accepted medium rate [lo, hi] on floors 11-20. */
 const mediumWindow = (stage) => [mediumMin(stage), mediumMax(stage)];
 
@@ -52,5 +58,5 @@ const candidateSeed = (month, stage, i, lane = 'a') => fnv(`${month}|${stage}|${
 
 module.exports = {
   GEN_VERSION, MEDIUM_GAMES, HARD_GAMES, MAX_TRIES, NEAREST_TRIES,
-  hardMin, mediumMin, mediumMax, mediumWindow, bossHardMin, bossHardMax, bossMediumWindow, BOSS_CLEAR_MIN, BOSS_PERFECT_MIN, marginCap, fnv, candidateSeed,
+  hardMin, mediumMin, mediumMax, mediumWindow, bossHardMin, bossHardMax, bossMediumWindow, BOSS_CLEAR_MIN, BOSS_PERFECT_MIN, marginCap, lowHardMin, lowMediumMin, LOW_GATE_FROM, fnv, candidateSeed,
 };

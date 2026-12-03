@@ -28,6 +28,7 @@ async function slipRate({ seed, stage, proxy = 'medium', within = null, beforeGa
   if (beforeGame) beforeGame();
   if (process.env.TOWER_STUB_DELAY_MS) await delay();
   let r = (fnv(`${seed}|${proxy}${stars > 1 ? `|${stars}` : ''}`) >>> 3) % 71; // 0-70 %
+  if (stage <= 9) r += 30; // floors 1-9 gate at 70-40 % (TowerRule.lowHardMin/lowMediumMin)
   if (proxy === 'medium' && list('TOWER_STUB_MEDIUM_NEVER').includes(stage)) r = 99;
   if (proxy === 'hard' && list('TOWER_STUB_HARD_NEVER').includes(stage)) r = 5;
   if (within && (r < within[0] || r > within[1])) return null;
