@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.146.2] - 2026-12-03
+
+### Fixed
+- Kartenhaus: Etagen 1–9 verzeihen jetzt Fehler. Ein Blatt kommt nur noch ins
+  Kartenhaus, wenn man es auch mit ein paar schwächeren Zügen gewinnen kann,
+  nicht nur auf einem einzigen Weg, und jede Etage ist ein Stück schwerer als die
+  vorige. Im Dezember sind deshalb die Etagen 6 bis 9 neu gemischt; schon geholte
+  Sterne bleiben.
+
 ## [2.146.1] - 2026-12-03
 
 ### Changed
