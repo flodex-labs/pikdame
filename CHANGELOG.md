@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen an Pik Dame werden hier dokumentiert.
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach [SemVer](https://semver.org/lang/de/)
 
+## [2.148.1] - 2026-12-03
+
+### Changed
+- Debug-Ansicht: zeigt und meldet, wann der Boss-Auftritt öffnet und warum er schließt (Zeit, Tipp, Tisch verlassen)
+
 ## [2.148.0] - 2026-12-03
 
 ### Changed
