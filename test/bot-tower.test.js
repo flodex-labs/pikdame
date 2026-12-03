@@ -479,7 +479,9 @@ test('server: getTower lists this month\'s floors, startTower checks the lock an
   const info = await ask(ws, { type: 'getTower', name: 'Ada' }, 'towerInfo');
   assert.strictEqual(info.stages.length, 20);
   assert.ok(info.stages.every((s) => !('seed' in s)), 'no seeds over the wire');
-  assert.deepStrictEqual(info.stages[19].mods, ['queen', 'noDiscard', 'goOut']);
+  // Floor 19 is never a boss floor; 20 is one from BotTower.BOSS_FROM (a date in the past for CI from 2026-12).
+  assert.deepStrictEqual(info.stages[18].mods, ['noDiscard', 'goOut']);
+  assert.deepStrictEqual(info.stages, BotTower.publicStages(info.month), 'the floors of this month, bosses included');
   const { gameDay } = require('../game/GameDay');
   assert.deepStrictEqual({ month: info.month, best: info.best, stars: info.stars, cleared: info.cleared, unlocked: info.unlocked, crowned: info.crowned,
     clearMargin: info.clearMargin, totalStars: info.totalStars, archive: info.archive },
